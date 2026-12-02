@@ -1,0 +1,14 @@
+package tn.enicar.soc.rest_service.booking;
+
+public enum TicketStatus {
+	CREATED,
+	PENDING_SELLER_CONFIRMATION,
+	PENDING_ASSIGNMENT,
+	ASSIGNED,
+	ACCEPTED,
+	SCHEDULED,
+	IN_PROGRESS,
+	COMPLETED,
+	CANCELLED,
+	REJECTED
+}

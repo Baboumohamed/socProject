@@ -1,0 +1,391 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: autoinspect-config
+data:
+  REST_SERVICE_URL: http://rest-service:8081
+  GRAPHQL_SERVICE_URL: http://graphql-service:8083
+  SOAP_SERVICE_URL: http://soap-service:8082
+  GRPC_SERVICE_TARGET: static://grpc-service:9090
+  SPRING_DATASOURCE_URL: jdbc:h2:file:/app/data/autoinspect;DB_CLOSE_ON_EXIT=FALSE
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rest-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: soap-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rest-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rest-service
+  template:
+    metadata:
+      labels:
+        app: rest-service
+    spec:
+      securityContext:
+        fsGroup: 10001
+      containers:
+        - name: rest-service
+          image: autoinspect-rest-service:local
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+          ports:
+            - name: http
+              containerPort: 8081
+          env:
+            - name: SPRING_DATASOURCE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: autoinspect-config
+                  key: SPRING_DATASOURCE_URL
+            - name: SOAP_VERIFICATION_URL
+              value: http://soap-service:8082/ws
+            - name: AUTOINSPECT_SOAP_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: autoinspect-soap-secret
+                  key: api-key
+            - name: AUTOINSPECT_ADMIN_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: autoinspect-admin-secret
+                  key: email
+            - name: AUTOINSPECT_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: autoinspect-admin-secret
+                  key: password
+            - name: GRPC_SERVICE_TARGET
+              valueFrom:
+                configMapKeyRef:
+                  name: autoinspect-config
+                  key: GRPC_SERVICE_TARGET
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: rest-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rest-service
+spec:
+  selector:
+    app: rest-service
+  ports:
+    - name: http
+      port: 8081
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: soap-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: soap-service
+  template:
+    metadata:
+      labels:
+        app: soap-service
+    spec:
+      securityContext:
+        fsGroup: 10001
+      containers:
+        - name: soap-service
+          image: autoinspect-soap-service:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8082
+          env:
+            - name: DATABASE_URL
+              value: jdbc:h2:file:/app/data/garage;DB_CLOSE_ON_EXIT=FALSE
+            - name: AUTOINSPECT_SOAP_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: autoinspect-soap-secret
+                  key: api-key
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: soap-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: soap-service
+spec:
+  selector:
+    app: soap-service
+  ports:
+    - name: http
+      port: 8082
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: graphql-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: graphql-service
+  template:
+    metadata:
+      labels:
+        app: graphql-service
+    spec:
+      containers:
+        - name: graphql-service
+          image: autoinspect-graphql-service:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8083
+          env:
+            - name: REST_SERVICE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: autoinspect-config
+                  key: REST_SERVICE_URL
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: graphql-service
+spec:
+  selector:
+    app: graphql-service
+  ports:
+    - name: http
+      port: 8083
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grpc-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grpc-service
+  template:
+    metadata:
+      labels:
+        app: grpc-service
+    spec:
+      containers:
+        - name: grpc-service
+          image: autoinspect-grpc-service:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: grpc
+              containerPort: 9090
+          startupProbe:
+            tcpSocket:
+              port: grpc
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            tcpSocket:
+              port: grpc
+          livenessProbe:
+            tcpSocket:
+              port: grpc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grpc-service
+spec:
+  selector:
+    app: grpc-service
+  ports:
+    - name: grpc
+      port: 9090
+      targetPort: grpc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api-gateway
+  template:
+    metadata:
+      labels:
+        app: api-gateway
+    spec:
+      containers:
+        - name: api-gateway
+          image: autoinspect-api-gateway:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: REST_SERVICE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: autoinspect-config
+                  key: REST_SERVICE_URL
+            - name: GRAPHQL_SERVICE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: autoinspect-config
+                  key: GRAPHQL_SERVICE_URL
+            - name: SOAP_SERVICE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: autoinspect-config
+                  key: SOAP_SERVICE_URL
+          startupProbe:
+            httpGet:
+              path: /actuator/health
+              port: http
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+spec:
+  selector:
+    app: api-gateway
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: autoinspect-frontend:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+spec:
+  type: ClusterIP
+  selector:
+    app: frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

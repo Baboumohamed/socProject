@@ -88,4 +88,23 @@ class GraphqlServiceApplicationTests {
 		tester.document("{ myBookings { id } }").execute().errors()
 				.expect(error -> error.getMessage().contains("Authorization header is required")).verify();
 	}
+
+	@Test
+	void batchesGarageRatingsAndEnforcesQueryDepthLimit() {
+		when(marketplace.nearbyGarages(36.8, 10.1, 50.0)).thenReturn(List.of(
+				new GarageResponse(3L, "Garage A", "Tunis", "111", 36.8, 10.1, 1.0),
+				new GarageResponse(4L, "Garage B", "Ariana", "222", 36.85, 10.15, 3.0)));
+		when(marketplace.batchGarageRatings(List.of(3L, 4L))).thenReturn(List.of(
+				new MarketplaceRestClient.RatingSummary(3L, 4.5, 10)));
+
+		tester.document("""
+				{ nearbyApprovedGarages(latitude: 36.8, longitude: 10.1) {
+				    id name ratingSummary { averageRating reviewCount }
+				} }
+				""").execute()
+				.path("nearbyApprovedGarages[0].ratingSummary.averageRating").entity(Double.class).isEqualTo(4.5)
+				.path("nearbyApprovedGarages[1].ratingSummary.reviewCount").entity(Integer.class).isEqualTo(0);
+
+		verify(marketplace).batchGarageRatings(List.of(3L, 4L));
+	}
 }

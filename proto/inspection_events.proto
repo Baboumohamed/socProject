@@ -8,6 +8,8 @@ option java_package = "tn.enicar.soc.grpc_service.proto";
 service InspectionEvents {
   rpc PublishEvent (InspectionEvent) returns (EventAcknowledgement);
   rpc Subscribe (EventSubscription) returns (stream InspectionEvent);
+  rpc PublishEventStream (stream InspectionEvent) returns (BatchEventAcknowledgement);
+  rpc StreamEvents (stream EventSubscription) returns (stream InspectionEvent);
 }
 
 message InspectionEvent {
@@ -25,9 +27,14 @@ message EventAcknowledgement {
   bool accepted = 2;
 }
 
+message BatchEventAcknowledgement {
+  int32 accepted_count = 1;
+  int32 duplicate_count = 2;
+  repeated string event_ids = 3;
+}
+
 message EventSubscription {
   string ticket_id = 1;
   string mechanic_id = 2;
   string garage_id = 3;
 }
-

@@ -3,6 +3,7 @@ package tn.enicar.soc.soap_service;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.sql.Timestamp;
+import java.time.OffsetDateTime;
 import java.util.List;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -41,8 +42,9 @@ public class GarageVerificationEndpoint {
         String address = required(value(request, "address"), "address", 255);
         String status = status(value(request, "status"));
         String notes = optional(value(request, "auditNotes"), "auditNotes", 1000);
-        jdbc.update("INSERT INTO garage_verification (garage_id, name, address, status, audit_notes) VALUES (?, ?, ?, ?, ?)",
-                id, name, address, status, notes);
+        String license = optional(value(request, "licenseNumber"), "licenseNumber", 80);
+        jdbc.update("INSERT INTO garage_verification (garage_id, name, address, status, audit_notes, license_number) VALUES (?, ?, ?, ?, ?, ?)",
+                id, name, address, status, notes, license);
         jdbc.update("INSERT INTO garage_verification_audit (garage_id, status, audit_notes) VALUES (?, ?, ?)",
                 id, status, notes);
         return record("registerGarageVerificationResponse", find(id));
@@ -60,7 +62,7 @@ public class GarageVerificationEndpoint {
         String notes = optional(value(request, "auditNotes"), "auditNotes", 1000);
         if (jdbc.update("UPDATE garage_verification SET status = ?, audit_notes = ?, updated_at = CURRENT_TIMESTAMP WHERE garage_id = ?",
                 status, notes, id) == 0) {
-            throw new IllegalArgumentException("Garage verification record not found");
+            throw new SoapConfiguration.SoapServiceFault("GARAGE_NOT_FOUND", "Garage verification record not found");
         }
         jdbc.update("INSERT INTO garage_verification_audit (garage_id, status, audit_notes) VALUES (?, ?, ?)",
                 id, status, notes);
@@ -76,27 +78,124 @@ public class GarageVerificationEndpoint {
         return record("getGarageVerificationResponse", find(garageId(value(request, "garageId"))));
     }
 
+    @PayloadRoot(namespace = NAMESPACE, localPart = "verifyGarageCredentialsRequest")
+    @ResponsePayload
+    public Element verifyCredentials(@RequestPayload Element request,
+                                     @SoapHeader("{http://enicar.tn/soc/garage-verification}ApiKey")
+                                     SoapHeaderElement secret) throws Exception {
+        authorize(secret);
+        String id = garageId(value(request, "garageId"));
+        String expectedLicense = optional(value(request, "licenseNumber"), "licenseNumber", 80);
+        GarageRecord rec = find(id);
+        boolean licenseMatches = expectedLicense.isBlank()
+                || (rec.licenseNumber != null && expectedLicense.equalsIgnoreCase(rec.licenseNumber));
+        boolean verified = "APPROVED".equals(rec.status) && licenseMatches;
+
+        Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+        Element root = doc.createElementNS(NAMESPACE, "verifyGarageCredentialsResponse");
+        root.setAttribute("xmlns", NAMESPACE);
+        doc.appendChild(root);
+        append(doc, root, "garageId", rec.id);
+        append(doc, root, "verified", Boolean.toString(verified));
+        append(doc, root, "status", rec.status);
+        append(doc, root, "licenseNumber", rec.licenseNumber == null ? "" : rec.licenseNumber);
+        append(doc, root, "verifiedAt", OffsetDateTime.now().toLocalDateTime().toString());
+        return root;
+    }
+
+    @PayloadRoot(namespace = NAMESPACE, localPart = "getVerificationHistoryRequest")
+    @ResponsePayload
+    public Element getHistory(@RequestPayload Element request,
+                              @SoapHeader("{http://enicar.tn/soc/garage-verification}ApiKey")
+                              SoapHeaderElement secret) throws Exception {
+        authorize(secret);
+        String id = garageId(value(request, "garageId"));
+        GarageRecord rec = find(id);
+        Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+        Element root = doc.createElementNS(NAMESPACE, "getVerificationHistoryResponse");
+        root.setAttribute("xmlns", NAMESPACE);
+        doc.appendChild(root);
+        append(doc, root, "garageId", rec.id);
+        for (AuditEntry entry : rec.auditHistory) {
+            Element el = doc.createElementNS(NAMESPACE, "entries");
+            append(doc, el, "status", entry.status);
+            append(doc, el, "auditNotes", entry.notes);
+            append(doc, el, "changedAt", entry.changedAt.toLocalDateTime().toString());
+            root.appendChild(el);
+        }
+        return root;
+    }
+
+    @PayloadRoot(namespace = NAMESPACE, localPart = "recordCertifiedInspectionRequest")
+    @ResponsePayload
+    @Transactional
+    public Element recordCertifiedInspection(@RequestPayload Element request,
+                                             @SoapHeader("{http://enicar.tn/soc/garage-verification}ApiKey")
+                                             SoapHeaderElement secret) throws Exception {
+        authorize(secret);
+        String recordId = required(value(request, "recordId"), "recordId", 64);
+        String ticketId = required(value(request, "ticketId"), "ticketId", 64);
+        String garageId = garageId(value(request, "garageId"));
+        GarageRecord garage = find(garageId);
+        if (!"APPROVED".equals(garage.status)) {
+            throw new SoapConfiguration.SoapServiceFault("GARAGE_NOT_APPROVED",
+                    "Only APPROVED garages can certify inspections");
+        }
+        String vin = optional(value(request, "vehicleVin"), "vehicleVin", 32);
+        String verdict = required(value(request, "overallVerdict"), "overallVerdict", 30);
+        String inspector = optional(value(request, "inspectorName"), "inspectorName", 120);
+        jdbc.update("""
+                INSERT INTO certified_inspections (record_id, ticket_id, garage_id, vehicle_vin, overall_verdict, inspector_name)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """, recordId, ticketId, garageId, vin, verdict, inspector);
+        return certifiedRecord("recordCertifiedInspectionResponse", findCertified(ticketId));
+    }
+
+    @PayloadRoot(namespace = NAMESPACE, localPart = "getCertifiedInspectionRequest")
+    @ResponsePayload
+    public Element getCertifiedInspection(@RequestPayload Element request,
+                                          @SoapHeader("{http://enicar.tn/soc/garage-verification}ApiKey")
+                                          SoapHeaderElement secret) throws Exception {
+        authorize(secret);
+        String ticketId = required(value(request, "ticketId"), "ticketId", 64);
+        return certifiedRecord("getCertifiedInspectionResponse", findCertified(ticketId));
+    }
+
     private void authorize(SoapHeaderElement supplied) {
         if (internalSecret.isBlank() || supplied == null
                 || !MessageDigest.isEqual(internalSecret.getBytes(StandardCharsets.UTF_8),
                 supplied.getText().getBytes(StandardCharsets.UTF_8))) {
-            throw new SecurityException("Internal shared secret required");
+            throw new SoapConfiguration.SoapServiceFault("UNAUTHORIZED", "Internal shared secret required");
         }
     }
 
     private GarageRecord find(String id) {
         List<GarageRecord> records = jdbc.query(
-                "SELECT garage_id, name, address, status, audit_notes, registered_at, updated_at FROM garage_verification WHERE garage_id = ?",
+                "SELECT garage_id, name, address, status, audit_notes, license_number, registered_at, updated_at FROM garage_verification WHERE garage_id = ?",
                 (rs, row) -> new GarageRecord(rs.getString("garage_id"), rs.getString("name"),
                         rs.getString("address"), rs.getString("status"), rs.getString("audit_notes"),
-                        rs.getTimestamp("registered_at"), rs.getTimestamp("updated_at")), id);
-        if (records.isEmpty()) throw new IllegalArgumentException("Garage verification record not found");
+                        rs.getString("license_number"), rs.getTimestamp("registered_at"), rs.getTimestamp("updated_at")), id);
+        if (records.isEmpty()) {
+            throw new SoapConfiguration.SoapServiceFault("GARAGE_NOT_FOUND", "Garage verification record not found");
+        }
         GarageRecord record = records.get(0);
         record.auditHistory = jdbc.query(
                 "SELECT status, audit_notes, changed_at FROM garage_verification_audit WHERE garage_id = ? ORDER BY audit_id",
                 (rs, row) -> new AuditEntry(rs.getString("status"), rs.getString("audit_notes"),
                         rs.getTimestamp("changed_at")), id);
         return record;
+    }
+
+    private CertifiedRecord findCertified(String ticketId) {
+        List<CertifiedRecord> list = jdbc.query(
+                "SELECT record_id, ticket_id, garage_id, vehicle_vin, overall_verdict, inspector_name, certified_at FROM certified_inspections WHERE ticket_id = ?",
+                (rs, row) -> new CertifiedRecord(rs.getString("record_id"), rs.getString("ticket_id"),
+                        rs.getString("garage_id"), rs.getString("vehicle_vin"), rs.getString("overall_verdict"),
+                        rs.getString("inspector_name"), rs.getTimestamp("certified_at")), ticketId);
+        if (list.isEmpty()) {
+            throw new SoapConfiguration.SoapServiceFault("CERTIFIED_RECORD_NOT_FOUND", "Certified inspection record not found");
+        }
+        return list.get(0);
     }
 
     private static String value(Element parent, String name) {
@@ -124,27 +223,30 @@ public class GarageVerificationEndpoint {
 
     private static String required(String value, String field, int maxLength) {
         if (value == null || value.isBlank() || value.trim().length() > maxLength) {
-            throw new IllegalArgumentException("Invalid " + field);
+            throw new SoapConfiguration.SoapServiceFault("INVALID_ARGUMENT", "Invalid " + field);
         }
         return value.trim();
     }
 
     private static String optional(String value, String field, int maxLength) {
         if (value == null) return "";
-        if (value.length() > maxLength) throw new IllegalArgumentException("Invalid " + field);
+        if (value.length() > maxLength) {
+            throw new SoapConfiguration.SoapServiceFault("INVALID_ARGUMENT", "Invalid " + field);
+        }
         return value.trim();
     }
 
     private static String garageId(String value) {
         if (value == null || !value.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}")) {
-            throw new IllegalArgumentException("Invalid garageId");
+            throw new SoapConfiguration.SoapServiceFault("INVALID_GARAGE_ID", "Invalid garageId");
         }
         return value;
     }
 
     private static String status(String value) {
-        if (!"PENDING".equals(value) && !"APPROVED".equals(value) && !"REJECTED".equals(value)) {
-            throw new IllegalArgumentException("Invalid status");
+        if (!"PENDING".equals(value) && !"APPROVED".equals(value)
+                && !"REJECTED".equals(value) && !"SUSPENDED".equals(value)) {
+            throw new SoapConfiguration.SoapServiceFault("INVALID_STATUS", "Invalid status");
         }
         return value;
     }
@@ -171,9 +273,24 @@ public class GarageVerificationEndpoint {
         return root;
     }
 
+    private static Element certifiedRecord(String rootName, CertifiedRecord rec) throws Exception {
+        Document document = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
+        Element root = document.createElementNS(NAMESPACE, rootName);
+        root.setAttribute("xmlns", NAMESPACE);
+        document.appendChild(root);
+        append(document, root, "recordId", rec.recordId);
+        append(document, root, "ticketId", rec.ticketId);
+        append(document, root, "garageId", rec.garageId);
+        append(document, root, "vehicleVin", rec.vehicleVin);
+        append(document, root, "overallVerdict", rec.overallVerdict);
+        append(document, root, "inspectorName", rec.inspectorName);
+        append(document, root, "certifiedAt", rec.certifiedAt.toLocalDateTime().toString());
+        return root;
+    }
+
     private static void append(Document document, Element parent, String name, String value) {
         Element element = document.createElementNS(NAMESPACE, name);
-        element.setTextContent(value);
+        element.setTextContent(value == null ? "" : value);
         parent.appendChild(element);
     }
 
@@ -183,21 +300,27 @@ public class GarageVerificationEndpoint {
         private final String address;
         private final String status;
         private final String auditNotes;
+        private final String licenseNumber;
         private final Timestamp registeredAt;
         private final Timestamp updatedAt;
         private List<AuditEntry> auditHistory = List.of();
 
         private GarageRecord(String id, String name, String address, String status, String auditNotes,
-                            Timestamp registeredAt, Timestamp updatedAt) {
+                             String licenseNumber, Timestamp registeredAt, Timestamp updatedAt) {
             this.id = id;
             this.name = name;
             this.address = address;
             this.status = status;
             this.auditNotes = auditNotes;
+            this.licenseNumber = licenseNumber;
             this.registeredAt = registeredAt;
             this.updatedAt = updatedAt;
         }
     }
 
     private record AuditEntry(String status, String notes, Timestamp changedAt) {}
+
+    private record CertifiedRecord(String recordId, String ticketId, String garageId,
+                                   String vehicleVin, String overallVerdict, String inspectorName,
+                                   Timestamp certifiedAt) {}
 }

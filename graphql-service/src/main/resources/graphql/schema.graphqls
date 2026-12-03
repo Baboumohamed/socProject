@@ -7,11 +7,19 @@ type Query {
   myBookings: [Booking!]
   myInquiries: [Inquiry!]
   sellerInquiries: [Inquiry!]
+  buyerDashboard: BuyerDashboard!
+  sellerDashboard: SellerDashboard!
+  garageDashboard: GarageDashboard!
+  adminDashboard: AdminDashboard!
+  vehicleHistory(vehicleId: ID!): VehicleHistory!
 }
 
 type Mutation {
   contactSeller(listingId: ID!, message: String!): Inquiry!
   requestInspection(input: InspectionRequestInput!): Booking!
+  cancelBooking(id: ID!, reason: String): Booking!
+  respondInquiry(id: ID!, status: InquiryStatus!): Inquiry!
+  submitReview(ticketId: ID!, rating: Int!, comment: String): Review!
 }
 
 input InspectionRequestInput {
@@ -20,6 +28,92 @@ input InspectionRequestInput {
   packageId: ID!
   garageId: ID!
   preferredAt: String!
+}
+
+type BuyerDashboard {
+  bookings: [Booking!]!
+  inquiries: [Inquiry!]!
+  vehicles: [VehicleSummary!]!
+}
+
+type SellerDashboard {
+  listings: [Listing!]!
+  inquiries: [Inquiry!]!
+  bookings: [Booking!]!
+}
+
+type GarageDashboard {
+  garage: GarageProfile
+  bookings: [Booking!]!
+}
+
+type AdminDashboard {
+  analytics: AnalyticsSummary!
+  pendingGarages: [GarageProfile!]!
+}
+
+type VehicleHistory {
+  vehicle: VehicleSummary!
+  reports: [ReportSummary!]!
+}
+
+type VehicleSummary {
+  id: ID!
+  make: String!
+  model: String!
+  manufacturingYear: Int!
+  mileage: Int!
+  fuelType: String!
+  transmission: String!
+  location: String!
+}
+
+type GarageProfile {
+  id: ID!
+  name: String!
+  address: String!
+  phone: String!
+  status: String!
+  averageRating: Float
+  reviewCount: Int
+}
+
+type AnalyticsSummary {
+  totalUsers: Int!
+  totalGarages: Int!
+  totalVehicles: Int!
+  totalListings: Int!
+  totalBookings: Int!
+  submittedReports: Int!
+  totalReviews: Int!
+  averageRating: Float!
+}
+
+type ReportSummary {
+  id: ID!
+  ticketId: ID!
+  garageId: ID!
+  vehicleId: ID!
+  overallVerdict: String!
+  status: String!
+  estimatedRepairCost: Float
+  summary: String
+  submittedAt: String
+}
+
+type RatingSummary {
+  garageId: ID!
+  averageRating: Float!
+  reviewCount: Int!
+}
+
+type Review {
+  id: ID!
+  ticketId: ID!
+  garageId: ID!
+  rating: Int!
+  comment: String
+  createdAt: String!
 }
 
 type Listing {
@@ -62,6 +156,7 @@ type Garage {
   latitude: Float!
   longitude: Float!
   distanceKm: Float!
+  ratingSummary: RatingSummary
 }
 
 type Booking {
@@ -77,6 +172,7 @@ type Booking {
   preferredAt: String!
   status: BookingStatus!
   createdAt: String!
+  report: ReportSummary
 }
 
 type Inquiry {

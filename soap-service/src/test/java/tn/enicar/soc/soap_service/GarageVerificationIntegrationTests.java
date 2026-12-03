@@ -58,6 +58,37 @@ class GarageVerificationIntegrationTests {
                 "<gv:garageId>g-102</gv:garageId><gv:name>Garage</gv:name>" +
                         "<gv:address>1 Main St</gv:address><gv:status>UNKNOWN</gv:status>", true);
         assertTrue(response.statusCode() >= 400);
+        assertTrue(response.body().contains("INVALID_STATUS"));
+    }
+
+    @Test
+    void verifiesCredentialsHistoryAndCertifiedInspections() throws Exception {
+        assertEquals(200, soap("registerGarageVerificationRequest",
+                "<gv:garageId>g-301</gv:garageId><gv:name>Certified Garage</gv:name>" +
+                        "<gv:address>20 Lac St</gv:address><gv:status>APPROVED</gv:status>" +
+                        "<gv:licenseNumber>LIC-2026</gv:licenseNumber>", true).statusCode());
+
+        HttpResponse<String> verify = soap("verifyGarageCredentialsRequest",
+                "<gv:garageId>g-301</gv:garageId><gv:licenseNumber>LIC-2026</gv:licenseNumber>", true);
+        assertEquals(200, verify.statusCode());
+        assertTrue(verify.body().contains(">true<"));
+
+        HttpResponse<String> history = soap("getVerificationHistoryRequest",
+                "<gv:garageId>g-301</gv:garageId>", true);
+        assertEquals(200, history.statusCode());
+        assertTrue(history.body().contains("APPROVED"));
+
+        HttpResponse<String> cert = soap("recordCertifiedInspectionRequest",
+                "<gv:recordId>cert-1</gv:recordId><gv:ticketId>t-100</gv:ticketId>" +
+                        "<gv:garageId>g-301</gv:garageId><gv:vehicleVin>VIN123</gv:vehicleVin>" +
+                        "<gv:overallVerdict>PASS</gv:overallVerdict><gv:inspectorName>Ali</gv:inspectorName>", true);
+        assertEquals(200, cert.statusCode());
+        assertTrue(cert.body().contains("cert-1"));
+
+        HttpResponse<String> getCert = soap("getCertifiedInspectionRequest",
+                "<gv:ticketId>t-100</gv:ticketId>", true);
+        assertEquals(200, getCert.statusCode());
+        assertTrue(getCert.body().contains("PASS"));
     }
 
     private HttpResponse<String> get(String path) throws Exception {

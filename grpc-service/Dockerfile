@@ -14,5 +14,6 @@ WORKDIR /app
 COPY --from=build /workspace/grpc-service/target/*.jar app.jar
 RUN addgroup -g 10001 -S app && adduser -u 10001 -S app -G app
 USER app
-EXPOSE 9090
+EXPOSE 9090 9091
+HEALTHCHECK --interval=15s --timeout=3s --start-period=90s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1:9091/actuator/health || exit 1
 ENTRYPOINT ["java", "-jar", "app.jar"]

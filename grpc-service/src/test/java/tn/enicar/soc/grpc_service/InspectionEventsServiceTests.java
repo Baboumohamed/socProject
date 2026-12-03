@@ -4,6 +4,7 @@ import io.grpc.Status;
 import io.grpc.stub.ServerCallStreamObserver;
 import io.grpc.stub.StreamObserver;
 import org.junit.jupiter.api.Test;
+import tn.enicar.soc.grpc_service.proto.BatchEventAcknowledgement;
 import tn.enicar.soc.grpc_service.proto.EventAcknowledgement;
 import tn.enicar.soc.grpc_service.proto.EventSubscription;
 import tn.enicar.soc.grpc_service.proto.InspectionEvent;
@@ -109,6 +110,26 @@ class InspectionEventsServiceTests {
 		assertEquals(1_000, subscriber.values.size());
 		assertEquals("event-1", subscriber.values.get(0).getEventId());
 		assertEquals("event-1000", subscriber.values.get(999).getEventId());
+	}
+
+	@Test
+	void supportsClientStreamingAndBidirectionalStreaming() {
+		RecordingObserver<BatchEventAcknowledgement> batchResp = new RecordingObserver<>();
+		StreamObserver<InspectionEvent> reqStream = service.publishEventStream(batchResp);
+		reqStream.onNext(event("stream-1", "t-1", "m-1"));
+		reqStream.onNext(event("stream-1", "t-1", "m-1")); // duplicate
+		reqStream.onNext(event("stream-2", "t-2", "m-2"));
+		reqStream.onCompleted();
+
+		assertTrue(batchResp.completed);
+		assertEquals(2, batchResp.values.get(0).getAcceptedCount());
+		assertEquals(1, batchResp.values.get(0).getDuplicateCount());
+
+		RecordingObserver<InspectionEvent> bidiOut = new RecordingObserver<>();
+		StreamObserver<EventSubscription> bidiIn = service.streamEvents(bidiOut);
+		bidiIn.onNext(EventSubscription.newBuilder().setTicketId("t-2").build());
+		assertEquals(List.of("stream-2"), bidiOut.values.stream().map(InspectionEvent::getEventId).toList());
+		bidiIn.onCompleted();
 	}
 
 	private void assertInvalid(InspectionEvent event, String description) {

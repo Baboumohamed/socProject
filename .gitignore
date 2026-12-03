@@ -13,3 +13,6 @@ data/
 rest-service/data/
 soap-service/data/
 
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/

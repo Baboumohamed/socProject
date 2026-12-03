@@ -21,3 +21,8 @@
 - **Consequences:** Both `api-gateway` and downstream services verify JWTs independently via JWKS; no credentials or tokens are stored in `localStorage`; refresh token reuse revokes the entire token family.
 
 
+
+## ADR-005: Angular 19 Standalone SPA with Role-Dispatched Dashboard Routes
+- **Context:** Replacing the vanilla ES-module frontend while preserving exact URLs (`/dashboard/tickets` for Buyer & Garage; `/dashboard/vehicles` for Buyer & Seller) and keeping access tokens strictly in memory.
+- **Decision:** Use Angular 19 standalone lazy routes with signal-based `AuthService` (in-memory token + HttpOnly cookie refresh interceptor), `SseService` (single-use stream ticket + exponential backoff), and role-dispatching wrapper components where two roles share a dashboard path.
+- **Consequences:** Zero `localStorage` tokens, full TypeScript strict checking, and multi-stage `node:22-alpine` -> `nginx:stable-alpine` container build with SPA fallback.

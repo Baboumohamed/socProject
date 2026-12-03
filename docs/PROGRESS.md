@@ -31,3 +31,4 @@
 - **Risks:** Ephemeral auto-generated RSA keypair defaults if `AUTOINSPECT_JWT_PRIVATE_KEY_PEM` / `PUBLIC_KEY_PEM` are unset — add deterministic dev/compose key handling or JWKS fetch retry in compose startup (`Stage 10`).
 
 Stage 4: DONE — completed VehicleController CRUD/images, GarageService/Controller availability+slots+admin transitions, BookingService/Controllers (slot locks, ETag/If-Match, seller confirmation, assign/start/complete), 13-category InspectionReport+ReportAmendment+OpenPDF, Review, AdminAnalytics, /api/internal/**, dev seeder; compiled clean; tests deferred to final verify.
+Stage 5: DONE — added document-service (8085, document_db, magic-byte validation, SHA-256, volume storage, internal RBAC, HMAC signed URLs) and notification-service (8084, notification_db, gRPC subscriber with dedup, REST list/read, single-use SSE stream tickets) to POM & compose; compiled clean.

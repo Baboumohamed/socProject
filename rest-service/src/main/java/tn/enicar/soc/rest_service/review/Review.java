@@ -65,3 +65,4 @@ public class Review {
 	public String getComment() { return comment; }
 	public OffsetDateTime getCreatedAt() { return createdAt; }
 }
+

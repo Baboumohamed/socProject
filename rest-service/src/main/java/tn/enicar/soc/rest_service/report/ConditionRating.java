@@ -7,3 +7,4 @@ public enum ConditionRating {
 	CRITICAL,
 	NOT_APPLICABLE
 }
+

@@ -67,3 +67,4 @@ public class ReportAmendment {
 	public String getChangesSummary() { return changesSummary; }
 	public OffsetDateTime getCreatedAt() { return createdAt; }
 }
+

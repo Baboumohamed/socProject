@@ -4,3 +4,4 @@ public enum ReportStatus {
 	DRAFT,
 	SUBMITTED
 }
+

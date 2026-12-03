@@ -7,3 +7,4 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ReportAmendmentRepository extends JpaRepository<ReportAmendment, Long> {
 	List<ReportAmendment> findAllByReport_IdOrderByCreatedAtAsc(Long reportId);
 }
+

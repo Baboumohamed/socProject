@@ -231,3 +231,4 @@ class Stage4DomainTests {
 		return objectMapper.readTree(res.getResponse().getContentAsString()).get("accessToken").asText();
 	}
 }
+

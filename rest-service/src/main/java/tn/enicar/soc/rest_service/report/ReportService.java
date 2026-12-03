@@ -279,3 +279,4 @@ public class ReportService {
 			List<FindingDto> findings, List<ReportAmendmentDto> amendments) {
 	}
 }
+

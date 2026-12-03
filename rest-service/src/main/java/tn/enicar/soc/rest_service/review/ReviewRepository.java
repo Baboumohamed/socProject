@@ -22,3 +22,4 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 	@Query("select avg(r.rating) from Review r")
 	Double averageRatingAll();
 }
+

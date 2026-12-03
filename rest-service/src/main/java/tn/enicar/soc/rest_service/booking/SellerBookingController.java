@@ -44,3 +44,4 @@ public class SellerBookingController {
 		return bookings.respondAsSeller(seller, id, false, request == null ? null : request.reason(), ifMatch);
 	}
 }
+

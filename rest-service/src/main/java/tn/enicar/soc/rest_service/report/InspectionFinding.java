@@ -71,3 +71,4 @@ public class InspectionFinding {
 	public String getRecommendations() { return recommendations; }
 	public String getPhotoDocId() { return photoDocId; }
 }
+

@@ -94,3 +94,4 @@ public class DevDemoSeeder implements CommandLineRunner {
 				.orElseGet(() -> users.save(new UserAccount(email, passwordEncoder.encode(rawPassword), role, name, phone)));
 	}
 }
+

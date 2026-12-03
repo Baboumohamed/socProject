@@ -34,3 +34,4 @@ public enum InspectionCategory {
 				.orElseThrow(() -> new IllegalArgumentException("Unknown inspection category: " + code));
 	}
 }
+

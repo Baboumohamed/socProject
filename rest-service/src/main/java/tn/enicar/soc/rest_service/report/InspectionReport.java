@@ -152,3 +152,4 @@ public class InspectionReport {
 	public OffsetDateTime getCreatedAt() { return createdAt; }
 	public OffsetDateTime getUpdatedAt() { return updatedAt; }
 }
+

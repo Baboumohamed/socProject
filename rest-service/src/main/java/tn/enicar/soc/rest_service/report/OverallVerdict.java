@@ -5,3 +5,4 @@ public enum OverallVerdict {
 	PASS_WITH_ADVISORIES,
 	FAIL
 }
+

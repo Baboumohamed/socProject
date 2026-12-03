@@ -152,6 +152,20 @@ public class InternalController {
 		return BookingResponse.from(ticket);
 	}
 
+	@GetMapping("/bookings/{id}/participants")
+	@Transactional(readOnly = true)
+	public BookingParticipantsDto getBookingParticipants(@PathVariable Long id) {
+		InspectionTicket ticket = tickets.findById(id)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
+		Long sellerId = ticket.getListing() != null ? ticket.getListing().getSeller().getId() : null;
+		return new BookingParticipantsDto(
+				ticket.getId(),
+				ticket.getBuyer().getId(),
+				sellerId,
+				ticket.getGarage().getAccount().getId(),
+				ticket.getGarage().getName());
+	}
+
 	@GetMapping("/bookings")
 	@Transactional(readOnly = true)
 	public List<BookingResponse> batchBookings(@RequestParam List<Long> ids) {
@@ -230,4 +244,9 @@ public class InternalController {
 
 	public record ReconcileGarageRequest(GarageStatus status, String reviewNotes) {
 	}
+
+	public record BookingParticipantsDto(Long ticketId, Long buyerUserId, Long sellerUserId,
+			Long garageUserId, String garageName) {
+	}
 }
+

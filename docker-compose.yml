@@ -119,6 +119,55 @@ services:
     networks:
       - autoinspect-net
 
+  notification-service:
+    image: autoinspect-notification-service:local
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/notification_db
+      SPRING_DATASOURCE_USERNAME: notification_user
+      SPRING_DATASOURCE_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?NOTIFICATION_DB_PASSWORD is required}
+      AUTOINSPECT_JWKS_URI: http://rest-service:8081/api/auth/.well-known/jwks.json
+      REST_SERVICE_URL: http://rest-service:8081
+      AUTOINSPECT_INTERNAL_TOKEN: ${AUTOINSPECT_INTERNAL_TOKEN:-dev-internal-token-2026}
+      GRPC_SERVICE_TARGET: static://grpc-service:9090
+    expose:
+      - "8084"
+    networks:
+      - autoinspect-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rest-service:
+        condition: service_healthy
+
+  document-service:
+    image: autoinspect-document-service:local
+    build:
+      context: .
+      dockerfile: document-service/Dockerfile
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/document_db
+      SPRING_DATASOURCE_USERNAME: document_user
+      SPRING_DATASOURCE_PASSWORD: ${DOCUMENT_DB_PASSWORD:?DOCUMENT_DB_PASSWORD is required}
+      AUTOINSPECT_JWKS_URI: http://rest-service:8081/api/auth/.well-known/jwks.json
+      REST_SERVICE_URL: http://rest-service:8081
+      AUTOINSPECT_INTERNAL_TOKEN: ${AUTOINSPECT_INTERNAL_TOKEN:-dev-internal-token-2026}
+      AUTOINSPECT_DOC_HMAC_SECRET: ${AUTOINSPECT_DOC_HMAC_SECRET:-dev-document-hmac-secret-2026}
+      AUTOINSPECT_DOC_STORAGE_DIR: /var/lib/autoinspect/documents
+    volumes:
+      - doc-data:/var/lib/autoinspect/documents
+    expose:
+      - "8085"
+    networks:
+      - autoinspect-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rest-service:
+        condition: service_healthy
+
   frontend:
     image: autoinspect-frontend:local
     build:
@@ -138,3 +187,4 @@ networks:
 
 volumes:
   pg-data:
+  doc-data:

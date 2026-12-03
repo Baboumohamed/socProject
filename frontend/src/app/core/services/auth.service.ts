@@ -1,8 +1,10 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpContextToken } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
 import { AuthResponse, UserAccount, UserRole } from '../models/api.models';
+
+export const SILENT_AUTH_REFRESH = new HttpContextToken<boolean>(() => false);
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -39,12 +41,13 @@ export class AuthService {
     return this.http.post<UserAccount>('/api/auth/register', payload);
   }
 
-  refresh(): Observable<string | null> {
+  refresh(silent = false): Observable<string | null> {
     if (this.refreshInFlight$) {
       return this.refreshInFlight$;
     }
+    const context = new HttpContext().set(SILENT_AUTH_REFRESH, silent);
     this.refreshInFlight$ = this.http
-      .post<AuthResponse>('/api/auth/refresh', {}, { withCredentials: true })
+      .post<AuthResponse>('/api/auth/refresh', {}, { withCredentials: true, context })
       .pipe(
         tap((res) => {
           this._accessToken.set(res.accessToken);
@@ -71,7 +74,7 @@ export class AuthService {
       return of(false);
     }
     this.initialized = true;
-    return this.refresh().pipe(map((token) => !!token));
+    return this.refresh(true).pipe(map((token) => !!token));
   }
 
   logout(): void {

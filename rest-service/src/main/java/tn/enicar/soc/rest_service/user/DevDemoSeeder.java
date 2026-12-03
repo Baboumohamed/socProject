@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.LocalTime;
+import java.util.List;
 
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
@@ -20,6 +21,7 @@ import tn.enicar.soc.rest_service.garage.GarageRepository;
 import tn.enicar.soc.rest_service.garage.GarageStatus;
 import tn.enicar.soc.rest_service.marketplace.CarListing;
 import tn.enicar.soc.rest_service.marketplace.CarListingRepository;
+import tn.enicar.soc.rest_service.marketplace.ListingImage;
 import tn.enicar.soc.rest_service.marketplace.ListingImageRepository;
 import tn.enicar.soc.rest_service.marketplace.ListingImageService;
 import tn.enicar.soc.rest_service.marketplace.ListingStatus;
@@ -137,7 +139,7 @@ public class DevDemoSeeder implements CommandLineRunner {
 				}
 				continue;
 			}
-			attachSeedImagesIfEmpty(listing);
+			syncSeedImages(listing);
 		}
 	}
 
@@ -152,34 +154,39 @@ public class DevDemoSeeder implements CommandLineRunner {
 						mileage, fuel, transmission, city, lat, lon, conditionNotes,
 						color, owners, accidentFree, accidentDesc, conditionNotes)));
 
-		CarListing listing = listings.findAllByVehicle_Owner_IdOrderByCreatedAtDesc(seller.getId()).stream()
+		listings.findAllByVehicle_Owner_IdOrderByCreatedAtDesc(seller.getId()).stream()
 				.filter(l -> l.getVehicle().getId().equals(v.getId()))
 				.findFirst()
 				.orElseGet(() -> listings.save(new CarListing(v, new BigDecimal(price), "TND",
 						description, title, city, seller.getPhone(), showEmail)));
-
-		attachSeedImagesIfEmpty(listing);
 	}
 
-	private void attachSeedImagesIfEmpty(CarListing listing) {
-		if (listingImages.countByListing_Id(listing.getId()) > 0) {
-			return;
-		}
+	private void syncSeedImages(CarListing listing) {
 		Vehicle v = listing.getVehicle();
-		String slug = resolveSeedSlug(v.getMake(), v.getModel());
+		String slug = resolveSeedSlug(v);
 		if (slug == null) {
 			return;
 		}
+		if (!new ClassPathResource("seed-images/" + slug + "/1.jpg").exists()) {
+			return;
+		}
+		String seedPrefix = "seed-" + slug + "-";
+		List<ListingImage> current = listingImages.findAllByListing_IdOrderByIsMainDescDisplayOrderAscIdAsc(listing.getId());
+		boolean alreadySeeded = current.size() == 3
+				&& current.stream().allMatch(img -> img.getFileName() != null && img.getFileName().startsWith(seedPrefix));
+		if (alreadySeeded) {
+			return;
+		}
+		listingImageService.deleteAllForListing(listing.getId());
 		for (int i = 1; i <= 3; i++) {
-			String fileName = i + ".jpg";
-			ClassPathResource resource = new ClassPathResource("seed-images/" + slug + "/" + fileName);
+			ClassPathResource resource = new ClassPathResource("seed-images/" + slug + "/" + i + ".jpg");
 			if (!resource.exists()) {
 				continue;
 			}
 			try (InputStream in = resource.getInputStream()) {
-				listingImageService.storeBytes(listing, fileName, in.readAllBytes(), i == 1);
+				listingImageService.storeBytes(listing, seedPrefix + i + ".jpg", in.readAllBytes(), i == 1);
 			} catch (IOException ex) {
-				throw new IllegalStateException("Failed to load seed image " + slug + "/" + fileName, ex);
+				throw new IllegalStateException("Failed to load seed image " + slug + "/" + i + ".jpg", ex);
 			}
 		}
 	}
@@ -191,25 +198,26 @@ public class DevDemoSeeder implements CommandLineRunner {
 				|| (title != null && title.toLowerCase().contains("smoke test listing"));
 	}
 
-	private static String resolveSeedSlug(String make, String model) {
-		if (make == null || model == null) {
+	private static String resolveSeedSlug(Vehicle v) {
+		if (v == null || v.getMake() == null || v.getModel() == null) {
 			return null;
 		}
-		String m = make.trim().toLowerCase();
-		String mod = model.trim().toLowerCase();
+		String m = v.getMake().trim().toLowerCase();
+		String mod = v.getModel().trim().toLowerCase();
 		if (m.contains("peugeot") && mod.contains("208")) {
 			return "peugeot-208";
 		}
 		if (m.contains("peugeot") && mod.contains("3008")) {
 			return "peugeot-3008";
 		}
-		if (m.contains("toyota") && mod.contains("corolla")) {
+		if (m.contains("toyota") && (mod.contains("corolla hybrid")
+				|| (mod.contains("corolla") && "hybrid".equalsIgnoreCase(v.getFuel())))) {
 			return "toyota-corolla-hybrid";
 		}
 		if (m.contains("kia") && mod.contains("sportage")) {
 			return "kia-sportage";
 		}
-		if (m.contains("renault") && mod.contains("clio")) {
+		if (m.contains("renault") && (mod.contains("clio 5") || mod.contains("clio v"))) {
 			return "renault-clio-5";
 		}
 		if (m.contains("hyundai") && mod.contains("i20")) {

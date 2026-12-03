@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
-import { AuthService } from '../services/auth.service';
+import { AuthService, SILENT_AUTH_REFRESH } from '../services/auth.service';
 import { ToastService } from '../services/toast.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
@@ -30,7 +30,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           })
         );
       }
-      if (err instanceof HttpErrorResponse && err.status !== 404) {
+      if (err instanceof HttpErrorResponse && err.status !== 404 && !req.context.get(SILENT_AUTH_REFRESH)) {
         const msg = extractErrorMessage(err);
         if (msg && !req.url.includes('/actuator/health')) {
           toast.error(msg);

@@ -119,6 +119,26 @@ public class ListingImageService {
 		}
 	}
 
+	@Transactional
+	public void deleteAllForListing(Long listingId) {
+		List<ListingImage> existing = images.findAllByListing_IdOrderByIsMainDescDisplayOrderAscIdAsc(listingId);
+		if (existing.isEmpty()) {
+			return;
+		}
+		List<String> keys = existing.stream().map(ListingImage::getStorageKey).toList();
+		images.deleteAll(existing);
+		images.flush();
+		for (String key : keys) {
+			Path target = storageDir.resolve(key).normalize();
+			if (target.startsWith(storageDir)) {
+				try {
+					Files.deleteIfExists(target);
+				} catch (IOException ignored) {
+				}
+			}
+		}
+	}
+
 	@Transactional(readOnly = true)
 	public ImageContent loadPublic(Long listingId, Long imageId) {
 		ListingImage img = images.findByIdAndListing_Id(imageId, listingId)

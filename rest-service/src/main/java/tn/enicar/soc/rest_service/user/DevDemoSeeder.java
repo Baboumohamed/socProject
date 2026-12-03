@@ -211,7 +211,7 @@ public class DevDemoSeeder implements CommandLineRunner {
 			return "peugeot-3008";
 		}
 		if (m.contains("toyota") && (mod.contains("corolla hybrid")
-				|| (mod.contains("corolla") && "hybrid".equalsIgnoreCase(v.getFuel())))) {
+				|| (mod.contains("corolla") && "hybrid".equalsIgnoreCase(v.getFuelType())))) {
 			return "toyota-corolla-hybrid";
 		}
 		if (m.contains("kia") && mod.contains("sportage")) {

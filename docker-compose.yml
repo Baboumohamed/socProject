@@ -32,6 +32,10 @@ services:
       REST_SERVICE_URL: http://rest-service:8081
       GRAPHQL_SERVICE_URL: http://graphql-service:8083
       SOAP_SERVICE_URL: http://soap-service:8082
+      NOTIFICATION_SERVICE_URL: http://notification-service:8084
+      DOCUMENT_SERVICE_URL: http://document-service:8085
+      ORCHESTRATOR_SERVICE_URL: http://orchestrator-service:8086
+      GRPC_HEALTH_URL: http://grpc-service:9091
     ports:
       - "${GATEWAY_PORT:-8080}:8080"
     networks:
@@ -42,6 +46,12 @@ services:
       graphql-service:
         condition: service_healthy
       soap-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+      document-service:
+        condition: service_healthy
+      orchestrator-service:
         condition: service_healthy
 
   rest-service:

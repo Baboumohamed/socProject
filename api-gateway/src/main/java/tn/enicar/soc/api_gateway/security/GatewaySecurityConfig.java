@@ -41,8 +41,9 @@ public class GatewaySecurityConfig {
 						.requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/refresh",
 								"/api/auth/logout", "/api/auth/.well-known/jwks.json").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/packages/**", "/api/listings", "/api/listings/*",
-								"/api/garages/nearby", "/api/garages/*/slots",
-								"/api/documents/download/**", "/api/documents/public/**").permitAll()
+								"/api/garages/nearby", "/api/garages/*/slots", "/api/garages/*/reviews",
+								"/api/reports/categories", "/api/notifications/stream",
+								"/api/documents/*/download").permitAll()
 						.requestMatchers("/graphql", "/graphiql", "/graphiql/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/ws/*.wsdl", "/ws/*.xsd").permitAll()
 						.requestMatchers("/api/docs/**", "/swagger-ui/**", "/v3/api-docs/**",
@@ -83,7 +84,7 @@ public class GatewaySecurityConfig {
 				.toList();
 		config.setAllowedOrigins(origins);
 		config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-		config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Correlation-Id", "X-Idempotency-Key", "If-Match"));
+		config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Correlation-Id", "Idempotency-Key", "X-Idempotency-Key", "If-Match"));
 		config.setExposedHeaders(List.of("X-Correlation-Id", "ETag", "Location"));
 		config.setAllowCredentials(true);
 		config.setMaxAge(3600L);

@@ -17,6 +17,7 @@
 		<module>grpc-service</module>
 		<module>document-service</module>
 		<module>notification-service</module>
+		<module>orchestrator-service</module>
 	</modules>
 </project>
 

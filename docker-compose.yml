@@ -168,6 +168,35 @@ services:
       rest-service:
         condition: service_healthy
 
+  orchestrator-service:
+    image: autoinspect-orchestrator-service:local
+    build:
+      context: .
+      dockerfile: orchestrator-service/Dockerfile
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/orchestrator_db
+      SPRING_DATASOURCE_USERNAME: orchestrator_user
+      SPRING_DATASOURCE_PASSWORD: ${ORCHESTRATOR_DB_PASSWORD:?ORCHESTRATOR_DB_PASSWORD is required}
+      AUTOINSPECT_JWKS_URI: http://rest-service:8081/api/auth/.well-known/jwks.json
+      REST_SERVICE_URL: http://rest-service:8081
+      SOAP_VERIFICATION_URL: http://soap-service:8082/ws
+      AUTOINSPECT_SOAP_API_KEY: ${AUTOINSPECT_SOAP_API_KEY:?AUTOINSPECT_SOAP_API_KEY is required}
+      NOTIFICATION_SERVICE_URL: http://notification-service:8084
+      AUTOINSPECT_INTERNAL_TOKEN: ${AUTOINSPECT_INTERNAL_TOKEN:-dev-internal-token-2026}
+    expose:
+      - "8086"
+    networks:
+      - autoinspect-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rest-service:
+        condition: service_healthy
+      soap-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+
   frontend:
     image: autoinspect-frontend:local
     build:

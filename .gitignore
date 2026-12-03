@@ -1,18 +1,65 @@
+# Environment & secrets
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.crt
+*.cer
+*.pfx
+*.keystore
+*.truststore
+
+# Java / Maven
 target/
 **/target/
-.idea/
-*.iml
-.vscode/
-.DS_Store
-*.log
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.jar
+*.war
+*.ear
+*.hprof
+hs_err_pid*
+replay_pid*
+dependency-reduced-pom.xml
+
+# Angular / Node
+node_modules/
+**/node_modules/
+dist/
+frontend/dist/
+.angular/
+frontend/.angular/
+coverage/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm/
+
+# Docker & local data
+data/
+**/data/
+rest-service/data/
+soap-service/data/
 *.mv.db
 *.trace.db
 garage-db*
-data/
-rest-service/data/
-soap-service/data/
+docker-compose.override.yml
+.docker/
 
-frontend/node_modules/
-frontend/dist/
-frontend/.angular/
+# IDEs, OS & logs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.swp

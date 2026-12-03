@@ -6,30 +6,66 @@ data:
   REST_SERVICE_URL: http://rest-service:8081
   GRAPHQL_SERVICE_URL: http://graphql-service:8083
   SOAP_SERVICE_URL: http://soap-service:8082
+  NOTIFICATION_SERVICE_URL: http://notification-service:8084
+  DOCUMENT_SERVICE_URL: http://document-service:8085
+  ORCHESTRATOR_SERVICE_URL: http://orchestrator-service:8086
   GRPC_SERVICE_TARGET: static://grpc-service:9090
-  SPRING_DATASOURCE_URL: jdbc:h2:file:/app/data/autoinspect;DB_CLOSE_ON_EXIT=FALSE
+  GRPC_HEALTH_URL: http://grpc-service:9091
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: rest-data
+  name: pg-data
 spec:
-  accessModes:
-    - ReadWriteOnce
+  accessModes: [ReadWriteOnce]
   resources:
     requests:
-      storage: 1Gi
+      storage: 2Gi
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: soap-data
+  name: doc-data
 spec:
-  accessModes:
-    - ReadWriteOnce
+  accessModes: [ReadWriteOnce]
   resources:
     requests:
-      storage: 1Gi
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: postgres }
+  template:
+    metadata:
+      labels: { app: postgres }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:15-alpine
+          ports: [{ containerPort: 5432 }]
+          env:
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: autoinspect-db-secret, key: user } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: autoinspect-db-secret, key: password } }
+          volumeMounts:
+            - { name: pg-data, mountPath: /var/lib/postgresql/data }
+      volumes:
+        - name: pg-data
+          persistentVolumeClaim: { claimName: pg-data }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+spec:
+  selector: { app: postgres }
+  ports: [{ port: 5432, targetPort: 5432 }]
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -38,86 +74,32 @@ metadata:
 spec:
   replicas: 1
   selector:
-    matchLabels:
-      app: rest-service
+    matchLabels: { app: rest-service }
   template:
     metadata:
-      labels:
-        app: rest-service
+      labels: { app: rest-service }
     spec:
-      securityContext:
-        fsGroup: 10001
       containers:
         - name: rest-service
           image: autoinspect-rest-service:local
-          imagePullPolicy: IfNotPresent
-          securityContext:
-            runAsNonRoot: true
-            runAsUser: 10001
-          ports:
-            - name: http
-              containerPort: 8081
+          ports: [{ name: http, containerPort: 8081 }]
           env:
             - name: SPRING_DATASOURCE_URL
-              valueFrom:
-                configMapKeyRef:
-                  name: autoinspect-config
-                  key: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://postgres:5432/rest_db
             - name: SOAP_VERIFICATION_URL
               value: http://soap-service:8082/ws
-            - name: AUTOINSPECT_SOAP_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: autoinspect-soap-secret
-                  key: api-key
-            - name: AUTOINSPECT_ADMIN_EMAIL
-              valueFrom:
-                secretKeyRef:
-                  name: autoinspect-admin-secret
-                  key: email
-            - name: AUTOINSPECT_ADMIN_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: autoinspect-admin-secret
-                  key: password
             - name: GRPC_SERVICE_TARGET
-              valueFrom:
-                configMapKeyRef:
-                  name: autoinspect-config
-                  key: GRPC_SERVICE_TARGET
-          volumeMounts:
-            - name: data
-              mountPath: /app/data
-          startupProbe:
-            httpGet:
-              path: /actuator/health
-              port: http
-            failureThreshold: 30
-            periodSeconds: 5
+              valueFrom: { configMapKeyRef: { name: autoinspect-config, key: GRPC_SERVICE_TARGET } }
           readinessProbe:
-            httpGet:
-              path: /actuator/health/readiness
-              port: http
-          livenessProbe:
-            httpGet:
-              path: /actuator/health/liveness
-              port: http
-      volumes:
-        - name: data
-          persistentVolumeClaim:
-            claimName: rest-data
+            httpGet: { path: /actuator/health/readiness, port: http }
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: rest-service
 spec:
-  selector:
-    app: rest-service
-  ports:
-    - name: http
-      port: 8081
-      targetPort: http
+  selector: { app: rest-service }
+  ports: [{ port: 8081, targetPort: 8081 }]
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -126,63 +108,28 @@ metadata:
 spec:
   replicas: 1
   selector:
-    matchLabels:
-      app: soap-service
+    matchLabels: { app: soap-service }
   template:
     metadata:
-      labels:
-        app: soap-service
+      labels: { app: soap-service }
     spec:
-      securityContext:
-        fsGroup: 10001
       containers:
         - name: soap-service
           image: autoinspect-soap-service:local
-          imagePullPolicy: IfNotPresent
-          ports:
-            - name: http
-              containerPort: 8082
+          ports: [{ name: http, containerPort: 8082 }]
           env:
             - name: DATABASE_URL
-              value: jdbc:h2:file:/app/data/garage;DB_CLOSE_ON_EXIT=FALSE
-            - name: AUTOINSPECT_SOAP_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: autoinspect-soap-secret
-                  key: api-key
-          volumeMounts:
-            - name: data
-              mountPath: /app/data
-          startupProbe:
-            httpGet:
-              path: /actuator/health
-              port: http
-            failureThreshold: 30
-            periodSeconds: 5
+              value: jdbc:postgresql://postgres:5432/soap_db
           readinessProbe:
-            httpGet:
-              path: /actuator/health/readiness
-              port: http
-          livenessProbe:
-            httpGet:
-              path: /actuator/health/liveness
-              port: http
-      volumes:
-        - name: data
-          persistentVolumeClaim:
-            claimName: soap-data
+            httpGet: { path: /actuator/health/readiness, port: http }
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: soap-service
 spec:
-  selector:
-    app: soap-service
-  ports:
-    - name: http
-      port: 8082
-      targetPort: http
+  selector: { app: soap-service }
+  ports: [{ port: 8082, targetPort: 8082 }]
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -191,52 +138,28 @@ metadata:
 spec:
   replicas: 1
   selector:
-    matchLabels:
-      app: graphql-service
+    matchLabels: { app: graphql-service }
   template:
     metadata:
-      labels:
-        app: graphql-service
+      labels: { app: graphql-service }
     spec:
       containers:
         - name: graphql-service
           image: autoinspect-graphql-service:local
-          imagePullPolicy: IfNotPresent
-          ports:
-            - name: http
-              containerPort: 8083
+          ports: [{ name: http, containerPort: 8083 }]
           env:
             - name: REST_SERVICE_URL
-              valueFrom:
-                configMapKeyRef:
-                  name: autoinspect-config
-                  key: REST_SERVICE_URL
-          startupProbe:
-            httpGet:
-              path: /actuator/health
-              port: http
-            failureThreshold: 30
-            periodSeconds: 5
+              valueFrom: { configMapKeyRef: { name: autoinspect-config, key: REST_SERVICE_URL } }
           readinessProbe:
-            httpGet:
-              path: /actuator/health/readiness
-              port: http
-          livenessProbe:
-            httpGet:
-              path: /actuator/health/liveness
-              port: http
+            httpGet: { path: /actuator/health/readiness, port: http }
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: graphql-service
 spec:
-  selector:
-    app: graphql-service
-  ports:
-    - name: http
-      port: 8083
-      targetPort: http
+  selector: { app: graphql-service }
+  ports: [{ port: 8083, targetPort: 8083 }]
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -245,43 +168,139 @@ metadata:
 spec:
   replicas: 1
   selector:
-    matchLabels:
-      app: grpc-service
+    matchLabels: { app: grpc-service }
   template:
     metadata:
-      labels:
-        app: grpc-service
+      labels: { app: grpc-service }
     spec:
       containers:
         - name: grpc-service
           image: autoinspect-grpc-service:local
-          imagePullPolicy: IfNotPresent
           ports:
-            - name: grpc
-              containerPort: 9090
-          startupProbe:
-            tcpSocket:
-              port: grpc
-            failureThreshold: 30
-            periodSeconds: 5
+            - { name: grpc, containerPort: 9090 }
+            - { name: http, containerPort: 9091 }
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://postgres:5432/grpc_db
           readinessProbe:
-            tcpSocket:
-              port: grpc
-          livenessProbe:
-            tcpSocket:
-              port: grpc
+            httpGet: { path: /actuator/health/readiness, port: http }
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: grpc-service
 spec:
-  selector:
-    app: grpc-service
+  selector: { app: grpc-service }
   ports:
-    - name: grpc
-      port: 9090
-      targetPort: grpc
+    - { name: grpc, port: 9090, targetPort: 9090 }
+    - { name: http, port: 9091, targetPort: 9091 }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: notification-service }
+  template:
+    metadata:
+      labels: { app: notification-service }
+    spec:
+      containers:
+        - name: notification-service
+          image: autoinspect-notification-service:local
+          ports: [{ name: http, containerPort: 8084 }]
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://postgres:5432/notification_db
+            - name: REST_SERVICE_URL
+              valueFrom: { configMapKeyRef: { name: autoinspect-config, key: REST_SERVICE_URL } }
+            - name: GRPC_SERVICE_TARGET
+              valueFrom: { configMapKeyRef: { name: autoinspect-config, key: GRPC_SERVICE_TARGET } }
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+spec:
+  selector: { app: notification-service }
+  ports: [{ port: 8084, targetPort: 8084 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: document-service }
+  template:
+    metadata:
+      labels: { app: document-service }
+    spec:
+      containers:
+        - name: document-service
+          image: autoinspect-document-service:local
+          ports: [{ name: http, containerPort: 8085 }]
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://postgres:5432/document_db
+            - name: REST_SERVICE_URL
+              valueFrom: { configMapKeyRef: { name: autoinspect-config, key: REST_SERVICE_URL } }
+          volumeMounts:
+            - { name: doc-data, mountPath: /var/lib/autoinspect/documents }
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+      volumes:
+        - name: doc-data
+          persistentVolumeClaim: { claimName: doc-data }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: document-service
+spec:
+  selector: { app: document-service }
+  ports: [{ port: 8085, targetPort: 8085 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orchestrator-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: orchestrator-service }
+  template:
+    metadata:
+      labels: { app: orchestrator-service }
+    spec:
+      containers:
+        - name: orchestrator-service
+          image: autoinspect-orchestrator-service:local
+          ports: [{ name: http, containerPort: 8086 }]
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://postgres:5432/orchestrator_db
+            - name: REST_SERVICE_URL
+              valueFrom: { configMapKeyRef: { name: autoinspect-config, key: REST_SERVICE_URL } }
+            - name: SOAP_VERIFICATION_URL
+              value: http://soap-service:8082/ws
+            - name: NOTIFICATION_SERVICE_URL
+              valueFrom: { configMapKeyRef: { name: autoinspect-config, key: NOTIFICATION_SERVICE_URL } }
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orchestrator-service
+spec:
+  selector: { app: orchestrator-service }
+  ports: [{ port: 8086, targetPort: 8086 }]
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -290,62 +309,27 @@ metadata:
 spec:
   replicas: 1
   selector:
-    matchLabels:
-      app: api-gateway
+    matchLabels: { app: api-gateway }
   template:
     metadata:
-      labels:
-        app: api-gateway
+      labels: { app: api-gateway }
     spec:
       containers:
         - name: api-gateway
           image: autoinspect-api-gateway:local
-          imagePullPolicy: IfNotPresent
-          ports:
-            - name: http
-              containerPort: 8080
-          env:
-            - name: REST_SERVICE_URL
-              valueFrom:
-                configMapKeyRef:
-                  name: autoinspect-config
-                  key: REST_SERVICE_URL
-            - name: GRAPHQL_SERVICE_URL
-              valueFrom:
-                configMapKeyRef:
-                  name: autoinspect-config
-                  key: GRAPHQL_SERVICE_URL
-            - name: SOAP_SERVICE_URL
-              valueFrom:
-                configMapKeyRef:
-                  name: autoinspect-config
-                  key: SOAP_SERVICE_URL
-          startupProbe:
-            httpGet:
-              path: /actuator/health
-              port: http
-            failureThreshold: 30
-            periodSeconds: 5
+          ports: [{ name: http, containerPort: 8080 }]
+          envFrom:
+            - configMapRef: { name: autoinspect-config }
           readinessProbe:
-            httpGet:
-              path: /actuator/health/readiness
-              port: http
-          livenessProbe:
-            httpGet:
-              path: /actuator/health/liveness
-              port: http
+            httpGet: { path: /actuator/health/readiness, port: http }
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: api-gateway
 spec:
-  selector:
-    app: api-gateway
-  ports:
-    - name: http
-      port: 8080
-      targetPort: http
+  selector: { app: api-gateway }
+  ports: [{ port: 8080, targetPort: 8080 }]
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -354,28 +338,17 @@ metadata:
 spec:
   replicas: 1
   selector:
-    matchLabels:
-      app: frontend
+    matchLabels: { app: frontend }
   template:
     metadata:
-      labels:
-        app: frontend
+      labels: { app: frontend }
     spec:
       containers:
         - name: frontend
           image: autoinspect-frontend:local
-          imagePullPolicy: IfNotPresent
-          ports:
-            - name: http
-              containerPort: 80
+          ports: [{ name: http, containerPort: 80 }]
           readinessProbe:
-            httpGet:
-              path: /
-              port: http
-          livenessProbe:
-            httpGet:
-              path: /
-              port: http
+            httpGet: { path: /, port: http }
 ---
 apiVersion: v1
 kind: Service
@@ -383,9 +356,5 @@ metadata:
   name: frontend
 spec:
   type: ClusterIP
-  selector:
-    app: frontend
-  ports:
-    - name: http
-      port: 80
-      targetPort: http
+  selector: { app: frontend }
+  ports: [{ port: 80, targetPort: 80 }]

@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="http://enicar.tn/soc/garage-verification"
+           xmlns:tns="http://enicar.tn/soc/garage-verification"
+           elementFormDefault="qualified">
+    <xs:simpleType name="GarageId">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="[A-Za-z0-9][A-Za-z0-9_-]{0,63}"/>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:simpleType name="VerificationStatus">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="PENDING"/>
+            <xs:enumeration value="APPROVED"/>
+            <xs:enumeration value="REJECTED"/>
+            <xs:enumeration value="SUSPENDED"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:element name="registerGarageVerificationRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="garageId" type="tns:GarageId"/>
+                <xs:element name="name" type="xs:string"/>
+                <xs:element name="address" type="xs:string"/>
+                <xs:element name="status" type="tns:VerificationStatus"/>
+                <xs:element name="auditNotes" type="xs:string" minOccurs="0"/>
+                <xs:element name="licenseNumber" type="xs:string" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="registerGarageVerificationResponse" type="tns:VerificationRecord"/>
+
+    <xs:element name="updateGarageVerificationRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="garageId" type="tns:GarageId"/>
+                <xs:element name="status" type="tns:VerificationStatus"/>
+                <xs:element name="auditNotes" type="xs:string" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="updateGarageVerificationResponse" type="tns:VerificationRecord"/>
+
+    <xs:element name="getGarageVerificationRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="garageId" type="tns:GarageId"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="getGarageVerificationResponse" type="tns:VerificationRecord"/>
+
+    <xs:element name="verifyGarageCredentialsRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="garageId" type="tns:GarageId"/>
+                <xs:element name="licenseNumber" type="xs:string" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="verifyGarageCredentialsResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="garageId" type="tns:GarageId"/>
+                <xs:element name="verified" type="xs:boolean"/>
+                <xs:element name="status" type="tns:VerificationStatus"/>
+                <xs:element name="licenseNumber" type="xs:string"/>
+                <xs:element name="verifiedAt" type="xs:dateTime"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="getVerificationHistoryRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="garageId" type="tns:GarageId"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="getVerificationHistoryResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="garageId" type="tns:GarageId"/>
+                <xs:element name="entries" type="tns:AuditEntry" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="recordCertifiedInspectionRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="recordId" type="xs:string"/>
+                <xs:element name="ticketId" type="xs:string"/>
+                <xs:element name="garageId" type="tns:GarageId"/>
+                <xs:element name="vehicleVin" type="xs:string" minOccurs="0"/>
+                <xs:element name="overallVerdict" type="xs:string"/>
+                <xs:element name="inspectorName" type="xs:string" minOccurs="0"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="recordCertifiedInspectionResponse" type="tns:CertifiedInspectionRecord"/>
+
+    <xs:element name="getCertifiedInspectionRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="ticketId" type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="getCertifiedInspectionResponse" type="tns:CertifiedInspectionRecord"/>
+
+    <xs:element name="ApiKey" type="xs:string"/>
+
+    <xs:complexType name="VerificationRecord">
+        <xs:sequence>
+            <xs:element name="garageId" type="tns:GarageId"/>
+            <xs:element name="name" type="xs:string"/>
+            <xs:element name="address" type="xs:string"/>
+            <xs:element name="status" type="tns:VerificationStatus"/>
+            <xs:element name="auditNotes" type="xs:string"/>
+            <xs:element name="registeredAt" type="xs:dateTime"/>
+            <xs:element name="updatedAt" type="xs:dateTime"/>
+            <xs:element name="auditHistory" type="tns:AuditEntry" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="AuditEntry">
+        <xs:sequence>
+            <xs:element name="status" type="tns:VerificationStatus"/>
+            <xs:element name="auditNotes" type="xs:string"/>
+            <xs:element name="changedAt" type="xs:dateTime"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="CertifiedInspectionRecord">
+        <xs:sequence>
+            <xs:element name="recordId" type="xs:string"/>
+            <xs:element name="ticketId" type="xs:string"/>
+            <xs:element name="garageId" type="tns:GarageId"/>
+            <xs:element name="vehicleVin" type="xs:string"/>
+            <xs:element name="overallVerdict" type="xs:string"/>
+            <xs:element name="inspectorName" type="xs:string"/>
+            <xs:element name="certifiedAt" type="xs:dateTime"/>
+        </xs:sequence>
+    </xs:complexType>
+</xs:schema>

@@ -14,7 +14,7 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 	List<Review> findAllByGarage_IdOrderByCreatedAtDesc(Long garageId);
 
 	@Query("select avg(r.rating), count(r) from Review r where r.garage.id = :garageId")
-	Object[] summaryForGarage(@Param("garageId") Long garageId);
+	List<Object[]> summaryForGarage(@Param("garageId") Long garageId);
 
 	@Query("select r.garage.id, avg(r.rating), count(r) from Review r where r.garage.id in :garageIds group by r.garage.id")
 	List<Object[]> summaryForGarages(@Param("garageIds") Collection<Long> garageIds);

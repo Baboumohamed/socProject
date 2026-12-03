@@ -306,7 +306,8 @@ public class GarageService {
 
 	private GarageResponse enrich(Garage garage) {
 		List<GarageDocument> docs = garageDocuments.findAllByGarage_IdOrderByIdAsc(garage.getId());
-		Object[] summary = reviews.summaryForGarage(garage.getId());
+		List<Object[]> rows = reviews.summaryForGarage(garage.getId());
+		Object[] summary = rows.isEmpty() ? null : rows.get(0);
 		Double avg = summary != null && summary[0] != null ? ((Number) summary[0]).doubleValue() : null;
 		long count = summary != null && summary[1] != null ? ((Number) summary[1]).longValue() : 0L;
 		return GarageResponse.from(garage, docs, avg, count);

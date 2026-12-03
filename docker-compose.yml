@@ -36,6 +36,7 @@ services:
       DOCUMENT_SERVICE_URL: http://document-service:8085
       ORCHESTRATOR_SERVICE_URL: http://orchestrator-service:8086
       GRPC_HEALTH_URL: http://grpc-service:9091
+      AUTOINSPECT_CORS_ALLOWED_ORIGINS: ${AUTOINSPECT_CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
     ports:
       - "${GATEWAY_PORT:-8080}:8080"
     networks:
@@ -46,6 +47,8 @@ services:
       graphql-service:
         condition: service_healthy
       soap-service:
+        condition: service_healthy
+      grpc-service:
         condition: service_healthy
       notification-service:
         condition: service_healthy
@@ -60,13 +63,18 @@ services:
       context: .
       dockerfile: rest-service/Dockerfile
     environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/rest_db
       SPRING_DATASOURCE_USERNAME: rest_user
       SPRING_DATASOURCE_PASSWORD: ${REST_DB_PASSWORD:?REST_DB_PASSWORD is required}
       SOAP_VERIFICATION_URL: http://soap-service:8082/ws
       AUTOINSPECT_SOAP_API_KEY: ${AUTOINSPECT_SOAP_API_KEY:?AUTOINSPECT_SOAP_API_KEY is required}
+      AUTOINSPECT_INTERNAL_TOKEN: ${AUTOINSPECT_INTERNAL_TOKEN:-dev-internal-token-2026}
       AUTOINSPECT_ADMIN_EMAIL: ${AUTOINSPECT_ADMIN_EMAIL:?AUTOINSPECT_ADMIN_EMAIL is required}
       AUTOINSPECT_ADMIN_PASSWORD: ${AUTOINSPECT_ADMIN_PASSWORD:?AUTOINSPECT_ADMIN_PASSWORD is required}
+      AUTOINSPECT_JWT_PRIVATE_KEY_PEM: ${AUTOINSPECT_JWT_PRIVATE_KEY_PEM:-}
+      AUTOINSPECT_JWT_PUBLIC_KEY_PEM: ${AUTOINSPECT_JWT_PUBLIC_KEY_PEM:-}
+      AUTOINSPECT_SELLER_CONFIRMATION_REQUIRED: ${AUTOINSPECT_SELLER_CONFIRMATION_REQUIRED:-false}
       GRPC_SERVICE_TARGET: static://grpc-service:9090
     expose:
       - "8081"
@@ -78,7 +86,7 @@ services:
       soap-service:
         condition: service_healthy
       grpc-service:
-        condition: service_started
+        condition: service_healthy
 
   soap-service:
     image: autoinspect-soap-service:local
@@ -111,6 +119,7 @@ services:
       dockerfile: graphql-service/Dockerfile
     environment:
       REST_SERVICE_URL: http://rest-service:8081
+      AUTOINSPECT_INTERNAL_TOKEN: ${AUTOINSPECT_INTERNAL_TOKEN:-dev-internal-token-2026}
     expose:
       - "8083"
     networks:
@@ -124,10 +133,19 @@ services:
     build:
       context: .
       dockerfile: grpc-service/Dockerfile
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/grpc_db
+      SPRING_DATASOURCE_USERNAME: grpc_user
+      SPRING_DATASOURCE_PASSWORD: ${GRPC_DB_PASSWORD:?GRPC_DB_PASSWORD is required}
+      AUTOINSPECT_INTERNAL_TOKEN: ${AUTOINSPECT_INTERNAL_TOKEN:-dev-internal-token-2026}
     expose:
       - "9090"
+      - "9091"
     networks:
       - autoinspect-net
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   notification-service:
     image: autoinspect-notification-service:local
@@ -151,6 +169,8 @@ services:
         condition: service_healthy
       rest-service:
         condition: service_healthy
+      grpc-service:
+        condition: service_healthy
 
   document-service:
     image: autoinspect-document-service:local
@@ -164,7 +184,7 @@ services:
       AUTOINSPECT_JWKS_URI: http://rest-service:8081/api/auth/.well-known/jwks.json
       REST_SERVICE_URL: http://rest-service:8081
       AUTOINSPECT_INTERNAL_TOKEN: ${AUTOINSPECT_INTERNAL_TOKEN:-dev-internal-token-2026}
-      AUTOINSPECT_DOC_HMAC_SECRET: ${AUTOINSPECT_DOC_HMAC_SECRET:-dev-document-hmac-secret-2026}
+      AUTOINSPECT_DOC_HMAC_SECRET: ${AUTOINSPECT_DOC_SIGNING_SECRET:-dev-document-hmac-secret-2026}
       AUTOINSPECT_DOC_STORAGE_DIR: /var/lib/autoinspect/documents
     volumes:
       - doc-data:/var/lib/autoinspect/documents

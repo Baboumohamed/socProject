@@ -38,6 +38,18 @@ public class CarListing {
 	@Column(nullable = false, length = 2000)
 	private String description;
 
+	@Column(length = 160)
+	private String title;
+
+	@Column(length = 120)
+	private String city;
+
+	@Column(length = 40)
+	private String contactPhone;
+
+	@Column(nullable = false)
+	private boolean showEmail = false;
+
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 20)
 	private ListingStatus status;
@@ -52,10 +64,19 @@ public class CarListing {
 	}
 
 	public CarListing(Vehicle vehicle, BigDecimal askingPrice, String currency, String description) {
+		this(vehicle, askingPrice, currency, description, null, null, null, false);
+	}
+
+	public CarListing(Vehicle vehicle, BigDecimal askingPrice, String currency, String description,
+			String title, String city, String contactPhone, boolean showEmail) {
 		this.vehicle = vehicle;
 		this.askingPrice = askingPrice;
 		this.currency = currency;
 		this.description = description;
+		this.title = title;
+		this.city = city;
+		this.contactPhone = contactPhone;
+		this.showEmail = showEmail;
 		this.status = ListingStatus.AVAILABLE;
 		OffsetDateTime now = OffsetDateTime.now();
 		this.createdAt = now;
@@ -63,9 +84,18 @@ public class CarListing {
 	}
 
 	public void updateDetails(BigDecimal askingPrice, String currency, String description) {
+		updateDetails(askingPrice, currency, description, this.title, this.city, this.contactPhone, this.showEmail);
+	}
+
+	public void updateDetails(BigDecimal askingPrice, String currency, String description,
+			String title, String city, String contactPhone, boolean showEmail) {
 		this.askingPrice = askingPrice;
 		this.currency = currency;
 		this.description = description;
+		this.title = title;
+		this.city = city;
+		this.contactPhone = contactPhone;
+		this.showEmail = showEmail;
 		this.updatedAt = OffsetDateTime.now();
 	}
 
@@ -80,7 +110,25 @@ public class CarListing {
 	public BigDecimal getAskingPrice() { return askingPrice; }
 	public String getCurrency() { return currency; }
 	public String getDescription() { return description; }
+	public String getTitle() { return title; }
+	public String getCity() { return city; }
+	public String getContactPhone() { return contactPhone; }
+	public boolean isShowEmail() { return showEmail; }
 	public ListingStatus getStatus() { return status; }
 	public OffsetDateTime getCreatedAt() { return createdAt; }
 	public OffsetDateTime getUpdatedAt() { return updatedAt; }
+
+	public String resolvedTitle() {
+		return (title != null && !title.isBlank()) ? title
+				: vehicle.getManufacturingYear() + " " + vehicle.getMake() + " " + vehicle.getModel();
+	}
+
+	public String resolvedCity() {
+		return (city != null && !city.isBlank()) ? city : vehicle.getLocation();
+	}
+
+	public String resolvedContactPhone() {
+		if (contactPhone != null && !contactPhone.isBlank()) return contactPhone;
+		return vehicle.getOwner().getPhone();
+	}
 }

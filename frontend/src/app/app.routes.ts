@@ -4,11 +4,16 @@ import { authGuard, roleGuard } from './core/guards/auth.guard';
 export const routes: Routes = [
   {
     path: '',
-    loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage),
+    loadComponent: () => import('./features/cars/cars.page').then((m) => m.CarsPage),
   },
   {
     path: 'cars',
-    loadComponent: () => import('./features/cars/cars.page').then((m) => m.CarsPage),
+    redirectTo: '',
+    pathMatch: 'full',
+  },
+  {
+    path: 'cars/:id',
+    loadComponent: () => import('./features/cars/listing-detail.page').then((m) => m.ListingDetailPage),
   },
   {
     path: 'garages',
@@ -17,6 +22,11 @@ export const routes: Routes = [
   {
     path: 'how-it-works',
     loadComponent: () => import('./features/how-it-works/how-it-works.page').then((m) => m.HowItWorksPage),
+  },
+  {
+    path: 'sell',
+    canActivate: [roleGuard(['SELLER'])],
+    loadComponent: () => import('./features/sell/sell.page').then((m) => m.SellPage),
   },
   {
     path: 'book',
@@ -37,6 +47,10 @@ export const routes: Routes = [
     loadComponent: () => import('./features/report/report.page').then((m) => m.ReportPage),
   },
   {
+    path: 'forbidden',
+    loadComponent: () => import('./features/not-found/forbidden.page').then((m) => m.ForbiddenPage),
+  },
+  {
     path: 'dashboard',
     canActivate: [authGuard],
     loadComponent: () => import('./features/dashboard/dashboard-shell.component').then((m) => m.DashboardShellComponent),
@@ -45,6 +59,11 @@ export const routes: Routes = [
         path: 'tickets',
         canActivate: [roleGuard(['BUYER', 'GARAGE'])],
         loadComponent: () => import('./features/dashboard/dashboard-tickets.component').then((m) => m.DashboardTicketsComponent),
+      },
+      {
+        path: 'tickets/:id',
+        canActivate: [roleGuard(['BUYER', 'GARAGE'])],
+        loadComponent: () => import('./features/dashboard/ticket-timeline.component').then((m) => m.TicketTimelineComponent),
       },
       {
         path: 'vehicles',
@@ -127,4 +146,3 @@ export const routes: Routes = [
     redirectTo: '404',
   },
 ];
-

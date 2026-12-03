@@ -39,7 +39,7 @@ public class SecurityConfig {
 								"/api/auth/logout", "/api/auth/.well-known/jwks.json",
 								"/api/docs/**", "/swagger-ui/**", "/v3/api-docs/**",
 								"/actuator/health/**").permitAll()
-						.requestMatchers(HttpMethod.GET, "/api/packages/**", "/api/listings",
+						.requestMatchers(HttpMethod.GET, "/api/public/**", "/api/packages/**", "/api/listings",
 								"/api/listings/*", "/api/garages/nearby", "/api/garages/*/slots",
 								"/api/garages/*/reviews", "/api/reports/categories").permitAll()
 						.requestMatchers("/api/internal/**").permitAll()

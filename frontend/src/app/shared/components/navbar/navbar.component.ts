@@ -1,7 +1,8 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { NotificationBellComponent } from '../notification-bell/notification-bell.component';
 
 @Component({
@@ -15,21 +16,19 @@ import { NotificationBellComponent } from '../notification-bell/notification-bel
         <span>autoinspect</span>
       </a>
       <nav aria-label="Main navigation">
-        <a routerLink="/cars" routerLinkActive="active">Cars</a>
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Cars</a>
         <a routerLink="/garages" routerLinkActive="active">Verified garages</a>
         <a routerLink="/how-it-works" routerLinkActive="active">How it works</a>
-        <a routerLink="/book" routerLinkActive="active">Book</a>
-        @if (auth.isAuthenticated()) {
-          <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
-        }
       </nav>
       <div class="actions">
+        <button class="secondary-button" type="button" (click)="goSell()">Sell your car</button>
         <button class="icon-btn" type="button" (click)="theme.toggle()" title="Toggle theme" aria-label="Toggle theme">
           {{ theme.theme() === 'dark' ? '☀' : '◐' }}
         </button>
         @if (auth.isAuthenticated()) {
           <app-notification-bell />
-          <button class="secondary-button" type="button" (click)="auth.logout()">Sign out</button>
+          <a class="text-button" routerLink="/dashboard">Dashboard</a>
+          <button class="secondary-button" type="button" (click)="auth.logout()">Logout</button>
         } @else {
           <a class="text-button" routerLink="/login">Sign in</a>
           <a class="primary-button" routerLink="/register">Get started</a>
@@ -45,10 +44,24 @@ import { NotificationBellComponent } from '../notification-bell/notification-bel
     nav a.active, nav a:hover { color: var(--accent); font-weight: 600; }
     .actions { display: flex; align-items: center; gap: 10px; }
     .icon-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); cursor: pointer; }
-    @media (max-width: 780px) { nav { display: none; } }
+    @media (max-width: 820px) { nav { display: none; } }
   `],
 })
 export class NavbarComponent {
   readonly auth = inject(AuthService);
   readonly theme = inject(ThemeService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+
+  goSell(): void {
+    if (!this.auth.isAuthenticated()) {
+      void this.router.navigate(['/register'], { queryParams: { role: 'SELLER', returnUrl: '/sell' } });
+      return;
+    }
+    if (this.auth.role() === 'SELLER') {
+      void this.router.navigateByUrl('/sell');
+      return;
+    }
+    this.toast.error('A Seller account is required to publish a listing.');
+  }
 }

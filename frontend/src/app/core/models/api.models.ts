@@ -36,12 +36,76 @@ export interface Vehicle {
   latitude: number;
   longitude: number;
   additionalInfo?: string | null;
+  color?: string | null;
+  ownersCount?: number;
+  accidentFree?: boolean;
+  accidentDescription?: string | null;
+  conditionNotes?: string | null;
   images?: VehicleImage[];
+}
+
+export interface PublicImageDto {
+  id: number;
+  url: string;
+  main: boolean;
+}
+
+export interface PublicListingSummary {
+  id: number;
+  vehicleId: number;
+  title: string;
+  make: string;
+  model: string;
+  year: number;
+  mileage: number;
+  fuelType: string;
+  transmission: string;
+  city: string;
+  askingPrice: number;
+  currency: string;
+  accidentFree: boolean;
+  mainImageUrl?: string | null;
+  status: 'AVAILABLE' | 'RESERVED' | 'SOLD' | 'WITHDRAWN';
+  createdAt: string;
+}
+
+export interface PublicListingDetail {
+  id: number;
+  vehicleId: number;
+  title: string;
+  description: string;
+  make: string;
+  model: string;
+  year: number;
+  mileage: number;
+  fuelType: string;
+  transmission: string;
+  color?: string | null;
+  ownersCount: number;
+  accidentFree: boolean;
+  accidentDescription?: string | null;
+  conditionNotes?: string | null;
+  vin?: string | null;
+  city: string;
+  latitude: number;
+  longitude: number;
+  askingPrice: number;
+  currency: string;
+  status: string;
+  createdAt: string;
+  sellerName: string;
+  contactPhone?: string | null;
+  contactEmail?: string | null;
+  showEmail: boolean;
+  images: PublicImageDto[];
+  inspectedByAutoInspect: boolean;
+  latestReportTicketId?: number | null;
 }
 
 export interface Listing {
   id: number;
   vehicleId: number;
+  title?: string;
   make: string;
   model: string;
   year: number;
@@ -49,6 +113,7 @@ export interface Listing {
   fuelType: string;
   transmission: string;
   location: string;
+  city?: string;
   latitude: number;
   longitude: number;
   askingPrice: number;
@@ -58,6 +123,10 @@ export interface Listing {
   createdAt: string;
   photoDocumentIds?: string[];
   additionalInfo?: string | null;
+  accidentFree?: boolean;
+  mainImageUrl?: string | null;
+  contactPhone?: string | null;
+  showEmail?: boolean;
 }
 
 export interface Inquiry {

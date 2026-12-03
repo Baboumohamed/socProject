@@ -7,8 +7,13 @@ ADMIN_PASSWORD="${AUTOINSPECT_ADMIN_PASSWORD:-AdminChangeMe2026!}"
 PASS="SmokeTestPass2026!"
 SUFFIX="$(date +%s)"
 
-echo "1. Checking gateway aggregated health..."
+echo "1. Checking gateway aggregated health & public marketplace (no auth)..."
 curl -fsS "$BASE_URL/actuator/health" | grep -q '"grpc-service":"UP"' || curl -fsS "$BASE_URL/actuator/health" | grep -q '"status":"UP"'
+PUB_LIST=$(curl -fsS "$BASE_URL/api/public/listings")
+FIRST_LID=$(echo "$PUB_LIST" | python3 -c "import sys,json; items=json.load(sys.stdin)['content']; assert len(items)>=1; print(items[0]['id'])")
+curl -fsS "$BASE_URL/api/public/listings/${FIRST_LID}" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d.get('contactPhone'), d"
+UNAUTH_CODE=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL/api/bookings")
+[ "$UNAUTH_CODE" = "401" ]
 
 login() {
   curl -fsS -X POST "$BASE_URL/api/auth/login" -H "Content-Type: application/json" \

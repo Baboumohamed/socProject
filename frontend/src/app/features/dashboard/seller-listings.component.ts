@@ -1,51 +1,45 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
-import { Inquiry, Listing, Vehicle } from '../../core/models/api.models';
+import { Inquiry, Listing } from '../../core/models/api.models';
 import { ApiService } from '../../core/services/api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LoadingComponent } from '../../shared/components/loading/loading.component';
+import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 
 @Component({
   selector: 'app-seller-listings',
   standalone: true,
-  imports: [ReactiveFormsModule, LoadingComponent, StatusBadgeComponent],
+  imports: [DecimalPipe, ReactiveFormsModule, RouterLink, LoadingComponent, ModalComponent, StatusBadgeComponent],
   template: `
     <div class="stack">
-      <h2>Publish &amp; Manage Listings</h2>
-
-      <form [formGroup]="form" (ngSubmit)="publish()" class="card form-grid">
-        <label class="field full-width">Vehicle to list
-          <select formControlName="vehicleId">
-            @for (v of vehicles(); track v.id) {
-              <option [value]="v.id">{{ v.manufacturingYear }} {{ v.make }} {{ v.model }} ({{ v.registrationNumber }})</option>
-            }
-          </select>
-        </label>
-        <label class="field">Asking price<input formControlName="askingPrice" type="number" step="0.01" min="1"></label>
-        <label class="field">Currency<input formControlName="currency" maxlength="3"></label>
-        <label class="field full-width">Description<textarea formControlName="description"></textarea></label>
-        <div class="full-width">
-          <button class="primary-button" type="submit" [disabled]="form.invalid">Publish listing</button>
-        </div>
-      </form>
+      <div class="row-between">
+        <h2>My Marketplace Listings</h2>
+        <a class="primary-button" routerLink="/sell">+ Publish new car</a>
+      </div>
 
       @if (loading()) {
         <app-loading label="Loading your listings…" />
       } @else if (!listings().length) {
-        <div class="empty-state">No listings published yet.</div>
+        <div class="empty-state">No listings published yet. Click "+ Publish new car" to get started.</div>
       } @else {
         @for (l of listings(); track l.id) {
           <article class="card row-between">
             <div>
-              <strong>{{ l.year }} {{ l.make }} {{ l.model }} — {{ l.askingPrice }} {{ l.currency }}</strong>
-              <div class="muted">{{ l.description }}</div>
+              <a class="text-button" [routerLink]="['/cars', l.id]" style="padding:0;font-size:13px">
+                {{ l.title || (l.year + ' ' + l.make + ' ' + l.model) }}
+              </a>
+              <div class="muted">{{ l.askingPrice | number:'1.0-0' }} {{ l.currency }} · {{ l.city || l.location }}</div>
             </div>
             <div class="row-actions">
               <app-status-badge [status]="l.status" />
               @if (l.status === 'AVAILABLE' || l.status === 'RESERVED') {
-                <button class="text-button text-danger" type="button" (click)="withdraw(l.id)">Withdraw</button>
+                <button class="text-button" type="button" (click)="openEdit(l)">Edit</button>
+                <button class="text-button" type="button" (click)="markSold(l.id)">Mark sold</button>
+                <button class="text-button text-danger" type="button" (click)="remove(l.id)">Delete</button>
               }
             </div>
           </article>
@@ -72,6 +66,20 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
           </article>
         }
       }
+
+      <app-modal [open]="!!editing()" title="Edit Listing" (closed)="editing.set(null)">
+        <form [formGroup]="editForm" (ngSubmit)="saveEdit()" class="form-stack">
+          <label class="field">Title<input formControlName="title"></label>
+          <label class="field">Asking price (TND)<input formControlName="askingPrice" type="number" step="0.01" min="1"></label>
+          <label class="field">City<input formControlName="city"></label>
+          <label class="field">Contact phone<input formControlName="contactPhone"></label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12px">
+            <input type="checkbox" formControlName="showEmail"> Show email publicly
+          </label>
+          <label class="field">Description<textarea formControlName="description"></textarea></label>
+          <button class="primary-button" type="submit" [disabled]="editForm.invalid">Save changes</button>
+        </form>
+      </app-modal>
     </div>
   `,
 })
@@ -81,14 +89,16 @@ export class SellerListingsComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
 
   readonly loading = signal(true);
-  readonly vehicles = signal<Vehicle[]>([]);
   readonly listings = signal<Listing[]>([]);
   readonly inquiries = signal<Inquiry[]>([]);
+  readonly editing = signal<Listing | null>(null);
 
-  readonly form = this.fb.nonNullable.group({
-    vehicleId: [0, [Validators.required, Validators.min(1)]],
-    askingPrice: [50000, [Validators.required, Validators.min(1)]],
-    currency: ['TND', [Validators.required, Validators.minLength(3), Validators.maxLength(3)]],
+  readonly editForm = this.fb.nonNullable.group({
+    title: ['', Validators.required],
+    askingPrice: [1, [Validators.required, Validators.min(1)]],
+    city: ['', Validators.required],
+    contactPhone: [''],
+    showEmail: [false],
     description: ['', Validators.required],
   });
 
@@ -99,39 +109,56 @@ export class SellerListingsComponent implements OnInit {
   load(): void {
     this.loading.set(true);
     forkJoin({
-      vehicles: this.api.getVehicles(),
       listings: this.api.getSellerListings(),
       inquiries: this.api.getSellerInquiries(),
     }).subscribe({
-      next: ({ vehicles, listings, inquiries }) => {
-        this.vehicles.set(vehicles);
+      next: ({ listings, inquiries }) => {
         this.listings.set(listings);
         this.inquiries.set(inquiries);
-        if (vehicles.length && !this.form.controls.vehicleId.value) {
-          this.form.patchValue({ vehicleId: vehicles[0].id });
-        }
         this.loading.set(false);
       },
       error: () => this.loading.set(false),
     });
   }
 
-  publish(): void {
-    if (this.form.invalid) return;
-    const v = this.form.getRawValue();
-    this.api.createListing({ ...v, vehicleId: Number(v.vehicleId), askingPrice: Number(v.askingPrice) }).subscribe({
+  openEdit(l: Listing): void {
+    this.editing.set(l);
+    this.editForm.patchValue({
+      title: l.title || `${l.year} ${l.make} ${l.model}`,
+      askingPrice: l.askingPrice,
+      city: l.city || l.location,
+      contactPhone: l.contactPhone || '',
+      showEmail: !!l.showEmail,
+      description: l.description,
+    });
+  }
+
+  saveEdit(): void {
+    const target = this.editing();
+    if (!target || this.editForm.invalid) return;
+    const val = this.editForm.getRawValue();
+    this.api.updateListing(target.id, { ...val, currency: target.currency }).subscribe({
       next: () => {
-        this.toast.success('Listing published.');
-        this.form.patchValue({ description: '' });
+        this.toast.success('Listing updated.');
+        this.editing.set(null);
         this.load();
       },
     });
   }
 
-  withdraw(id: number): void {
-    this.api.updateListingStatus(id, 'WITHDRAWN').subscribe({
+  markSold(id: number): void {
+    this.api.updateListingStatus(id, 'SOLD').subscribe({
       next: () => {
-        this.toast.success('Listing withdrawn.');
+        this.toast.success('Listing marked as SOLD.');
+        this.load();
+      },
+    });
+  }
+
+  remove(id: number): void {
+    this.api.deleteListing(id).subscribe({
+      next: () => {
+        this.toast.success('Listing removed.');
         this.load();
       },
     });

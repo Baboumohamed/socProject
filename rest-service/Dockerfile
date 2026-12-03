@@ -12,7 +12,7 @@ RUN --mount=type=cache,id=m2-repo,target=/root/.m2 \
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 COPY --from=build /workspace/rest-service/target/*.jar app.jar
-RUN addgroup -g 10001 -S app && adduser -u 10001 -S app -G app
+RUN addgroup -g 10001 -S app && adduser -u 10001 -S app -G app && mkdir -p /var/lib/autoinspect/listings && chown -R app:app /var/lib/autoinspect/listings
 USER app
 EXPOSE 8081
 HEALTHCHECK --interval=15s --timeout=3s --start-period=90s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1:8081/actuator/health || exit 1

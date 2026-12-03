@@ -75,7 +75,10 @@ services:
       AUTOINSPECT_JWT_PRIVATE_KEY_PEM: ${AUTOINSPECT_JWT_PRIVATE_KEY_PEM:-}
       AUTOINSPECT_JWT_PUBLIC_KEY_PEM: ${AUTOINSPECT_JWT_PUBLIC_KEY_PEM:-}
       AUTOINSPECT_SELLER_CONFIRMATION_REQUIRED: ${AUTOINSPECT_SELLER_CONFIRMATION_REQUIRED:-false}
+      AUTOINSPECT_LISTING_STORAGE_DIR: /var/lib/autoinspect/listings
       GRPC_SERVICE_TARGET: static://grpc-service:9090
+    volumes:
+      - listing-data:/var/lib/autoinspect/listings
     expose:
       - "8081"
     networks:
@@ -247,3 +250,4 @@ networks:
 volumes:
   pg-data:
   doc-data:
+  listing-data:

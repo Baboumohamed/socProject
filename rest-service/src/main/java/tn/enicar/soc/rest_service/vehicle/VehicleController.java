@@ -64,12 +64,14 @@ public class VehicleController {
 		if (vehicles.existsByRegistrationNumber(reg)) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Registration number already exists");
 		}
-		Vehicle vehicle = vehicles.save(new Vehicle(owner, request.make().trim(), request.model().trim(),
-				request.manufacturingYear(), reg,
-				request.vin() == null || request.vin().isBlank() ? null : request.vin().trim().toUpperCase(Locale.ROOT),
-				request.mileage(), request.fuelType().trim(), request.transmission().trim(), request.location().trim(),
-				request.latitude(), request.longitude(),
-				request.additionalInfo() == null || request.additionalInfo().isBlank() ? null : request.additionalInfo().trim()));
+		Vehicle vehicle = vehicles.save(new Vehicle(
+				owner, request.make().trim(), request.model().trim(), request.manufacturingYear(), reg,
+				cleanUpper(request.vin()), request.mileage(), request.fuelType().trim(),
+				request.transmission().trim(), request.location().trim(), request.latitude(), request.longitude(),
+				clean(request.additionalInfo()), clean(request.color()),
+				request.ownersCount() == null ? 1 : request.ownersCount(),
+				request.accidentFree() == null || request.accidentFree(),
+				clean(request.accidentDescription()), clean(request.conditionNotes())));
 		audit.record(owner, "VEHICLE_CREATED", "Vehicle", vehicle.getId(), vehicle.getMake() + " " + vehicle.getModel());
 		return response(vehicle, List.of());
 	}
@@ -115,18 +117,13 @@ public class VehicleController {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, "Registration number already exists");
 		}
 		vehicle.updateDetails(
-				request.make().trim(),
-				request.model().trim(),
-				request.manufacturingYear(),
-				reg,
-				request.vin() == null || request.vin().isBlank() ? null : request.vin().trim().toUpperCase(Locale.ROOT),
-				request.mileage(),
-				request.fuelType().trim(),
-				request.transmission().trim(),
-				request.location().trim(),
-				request.latitude(),
-				request.longitude(),
-				request.additionalInfo() == null || request.additionalInfo().isBlank() ? null : request.additionalInfo().trim());
+				request.make().trim(), request.model().trim(), request.manufacturingYear(), reg,
+				cleanUpper(request.vin()), request.mileage(), request.fuelType().trim(),
+				request.transmission().trim(), request.location().trim(), request.latitude(), request.longitude(),
+				clean(request.additionalInfo()), clean(request.color()),
+				request.ownersCount() == null ? vehicle.getOwnersCount() : request.ownersCount(),
+				request.accidentFree() == null ? vehicle.isAccidentFree() : request.accidentFree(),
+				clean(request.accidentDescription()), clean(request.conditionNotes()));
 		audit.record(owner, "VEHICLE_UPDATED", "Vehicle", vehicle.getId(), "Updated vehicle details");
 		List<VehicleImageDto> imgs = vehicleImages.findAllByVehicle_IdOrderByDisplayOrderAscIdAsc(vehicle.getId()).stream()
 				.map(img -> new VehicleImageDto(img.getDocumentId(), img.getDisplayOrder()))
@@ -200,11 +197,21 @@ public class VehicleController {
 		return vehicle;
 	}
 
+	private static String clean(String v) {
+		return (v == null || v.isBlank()) ? null : v.trim();
+	}
+
+	private static String cleanUpper(String v) {
+		return (v == null || v.isBlank()) ? null : v.trim().toUpperCase(Locale.ROOT);
+	}
+
 	private static VehicleResponse response(Vehicle vehicle, List<VehicleImageDto> images) {
 		return new VehicleResponse(vehicle.getId(), vehicle.getMake(), vehicle.getModel(),
 				vehicle.getManufacturingYear(), vehicle.getRegistrationNumber(), vehicle.getVin(),
 				vehicle.getMileage(), vehicle.getFuelType(), vehicle.getTransmission(), vehicle.getLocation(),
-				vehicle.getLatitude(), vehicle.getLongitude(), vehicle.getAdditionalInfo(), images);
+				vehicle.getLatitude(), vehicle.getLongitude(), vehicle.getAdditionalInfo(),
+				vehicle.getColor(), vehicle.getOwnersCount(), vehicle.isAccidentFree(),
+				vehicle.getAccidentDescription(), vehicle.getConditionNotes(), images);
 	}
 
 	public record VehicleRequest(
@@ -219,7 +226,12 @@ public class VehicleController {
 			@NotBlank @Size(max = 300) String location,
 			@DecimalMin("-90.0") @DecimalMax("90.0") Double latitude,
 			@DecimalMin("-180.0") @DecimalMax("180.0") Double longitude,
-			@Size(max = 1000) String additionalInfo) {
+			@Size(max = 1000) String additionalInfo,
+			@Size(max = 40) String color,
+			@Min(1) @Max(50) Integer ownersCount,
+			Boolean accidentFree,
+			@Size(max = 1000) String accidentDescription,
+			@Size(max = 1000) String conditionNotes) {
 	}
 
 	public record VehicleImageRequest(
@@ -233,6 +245,7 @@ public class VehicleController {
 	public record VehicleResponse(Long id, String make, String model, int manufacturingYear,
 			String registrationNumber, String vin, int mileage, String fuelType,
 			String transmission, String location, Double latitude, Double longitude,
-			String additionalInfo, List<VehicleImageDto> images) {
+			String additionalInfo, String color, int ownersCount, boolean accidentFree,
+			String accidentDescription, String conditionNotes, List<VehicleImageDto> images) {
 	}
 }

@@ -40,7 +40,7 @@ public class GatewaySecurityConfig {
 						.requestMatchers("/api/internal/**").denyAll()
 						.requestMatchers("/api/auth/register", "/api/auth/login", "/api/auth/refresh",
 								"/api/auth/logout", "/api/auth/.well-known/jwks.json").permitAll()
-						.requestMatchers(HttpMethod.GET, "/api/packages/**", "/api/listings", "/api/listings/*",
+						.requestMatchers(HttpMethod.GET, "/api/public/**", "/api/packages/**", "/api/listings", "/api/listings/*",
 								"/api/garages/nearby", "/api/garages/*/slots", "/api/garages/*/reviews",
 								"/api/reports/categories", "/api/notifications/stream",
 								"/api/documents/*/download").permitAll()

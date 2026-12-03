@@ -59,6 +59,21 @@ public class Vehicle {
 	@Column(length = 1000)
 	private String additionalInfo;
 
+	@Column(length = 40)
+	private String color;
+
+	@Column(nullable = false)
+	private int ownersCount = 1;
+
+	@Column(nullable = false)
+	private boolean accidentFree = true;
+
+	@Column(length = 1000)
+	private String accidentDescription;
+
+	@Column(length = 1000)
+	private String conditionNotes;
+
 	@Column(nullable = false, updatable = false)
 	private OffsetDateTime createdAt = OffsetDateTime.now();
 
@@ -78,6 +93,14 @@ public class Vehicle {
 	public Vehicle(UserAccount owner, String make, String model, int manufacturingYear,
 			String registrationNumber, String vin, int mileage, String fuelType,
 			String transmission, String location, Double latitude, Double longitude, String additionalInfo) {
+		this(owner, make, model, manufacturingYear, registrationNumber, vin, mileage, fuelType,
+				transmission, location, latitude, longitude, additionalInfo, null, 1, true, null, null);
+	}
+
+	public Vehicle(UserAccount owner, String make, String model, int manufacturingYear,
+			String registrationNumber, String vin, int mileage, String fuelType,
+			String transmission, String location, Double latitude, Double longitude, String additionalInfo,
+			String color, int ownersCount, boolean accidentFree, String accidentDescription, String conditionNotes) {
 		this.owner = owner;
 		this.make = make;
 		this.model = model;
@@ -91,6 +114,11 @@ public class Vehicle {
 		this.latitude = latitude;
 		this.longitude = longitude;
 		this.additionalInfo = additionalInfo;
+		this.color = color;
+		this.ownersCount = Math.max(1, ownersCount);
+		this.accidentFree = accidentFree;
+		this.accidentDescription = accidentDescription;
+		this.conditionNotes = conditionNotes;
 		OffsetDateTime now = OffsetDateTime.now();
 		this.createdAt = now;
 		this.updatedAt = now;
@@ -99,6 +127,15 @@ public class Vehicle {
 	public void updateDetails(String make, String model, int manufacturingYear, String registrationNumber,
 			String vin, int mileage, String fuelType, String transmission, String location,
 			Double latitude, Double longitude, String additionalInfo) {
+		updateDetails(make, model, manufacturingYear, registrationNumber, vin, mileage, fuelType,
+				transmission, location, latitude, longitude, additionalInfo,
+				this.color, this.ownersCount, this.accidentFree, this.accidentDescription, this.conditionNotes);
+	}
+
+	public void updateDetails(String make, String model, int manufacturingYear, String registrationNumber,
+			String vin, int mileage, String fuelType, String transmission, String location,
+			Double latitude, Double longitude, String additionalInfo,
+			String color, int ownersCount, boolean accidentFree, String accidentDescription, String conditionNotes) {
 		this.make = make;
 		this.model = model;
 		this.manufacturingYear = manufacturingYear;
@@ -111,6 +148,11 @@ public class Vehicle {
 		this.latitude = latitude;
 		this.longitude = longitude;
 		this.additionalInfo = additionalInfo;
+		this.color = color;
+		this.ownersCount = Math.max(1, ownersCount);
+		this.accidentFree = accidentFree;
+		this.accidentDescription = accidentDescription;
+		this.conditionNotes = conditionNotes;
 		this.updatedAt = OffsetDateTime.now();
 	}
 
@@ -128,6 +170,11 @@ public class Vehicle {
 	public Double getLatitude() { return latitude; }
 	public Double getLongitude() { return longitude; }
 	public String getAdditionalInfo() { return additionalInfo; }
+	public String getColor() { return color; }
+	public int getOwnersCount() { return ownersCount; }
+	public boolean isAccidentFree() { return accidentFree; }
+	public String getAccidentDescription() { return accidentDescription; }
+	public String getConditionNotes() { return conditionNotes; }
 	public OffsetDateTime getCreatedAt() { return createdAt; }
 	public OffsetDateTime getUpdatedAt() { return updatedAt; }
 }

@@ -26,3 +26,8 @@
 - **Context:** Replacing the vanilla ES-module frontend while preserving exact URLs (`/dashboard/tickets` for Buyer & Garage; `/dashboard/vehicles` for Buyer & Seller) and keeping access tokens strictly in memory.
 - **Decision:** Use Angular 19 standalone lazy routes with signal-based `AuthService` (in-memory token + HttpOnly cookie refresh interceptor), `SseService` (single-use stream ticket + exponential backoff), and role-dispatching wrapper components where two roles share a dashboard path.
 - **Consequences:** Zero `localStorage` tokens, full TypeScript strict checking, and multi-stage `node:22-alpine` -> `nginx:stable-alpine` container build with SPA fallback.
+
+## ADR-006: Public Marketplace-First Routing & Listing Image Volume in rest-service
+- **Context:** Marketplace browsing (`/`), `/cars/:id` detail, and seller contact must work without authentication, while `/sell`, `/book`, and `/dashboard/**` remain protected.
+- **Decision:** Add `/api/public/listings/**` (`permitAll` at gateway & `rest-service`), store 1–8 magic-byte-validated JPEG/PNG/WebP photos per listing in `rest-service` (`listing_images` + disk dir), keep `/api/listings` response backward-compatible, and mount `CarsPage` at `/` with `/cars` redirecting to `/`.
+- **Consequences:** Guests browse cars, galleries, and seller contact with zero auth; existing REST security tests remain intact.

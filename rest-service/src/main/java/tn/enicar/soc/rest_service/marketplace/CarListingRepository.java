@@ -23,14 +23,15 @@ public interface CarListingRepository extends JpaRepository<CarListing, Long> {
 	@Query("""
 			select l from CarListing l join l.vehicle v
 			where l.status = tn.enicar.soc.rest_service.marketplace.ListingStatus.AVAILABLE
-			  and (:make is null or lower(v.make) like lower(concat('%', :make, '%')))
-			  and (:model is null or lower(v.model) like lower(concat('%', :model, '%')))
-			  and (:location is null or lower(v.location) like lower(concat('%', :location, '%')))
-			  and (:fuelType is null or lower(v.fuelType) = lower(:fuelType))
-			  and (:transmission is null or lower(v.transmission) = lower(:transmission))
+			  and (:make = '' or lower(v.make) like concat('%', lower(:make), '%'))
+			  and (:model = '' or lower(v.model) like concat('%', lower(:model), '%'))
+			  and (:location = '' or lower(coalesce(l.city, v.location)) like concat('%', lower(:location), '%'))
+			  and (:fuelType = '' or lower(v.fuelType) = lower(:fuelType))
+			  and (:transmission = '' or lower(v.transmission) = lower(:transmission))
 			  and (:minPrice is null or l.askingPrice >= :minPrice)
 			  and (:maxPrice is null or l.askingPrice <= :maxPrice)
 			  and (:maxMileage is null or v.mileage <= :maxMileage)
+			  and (:accidentFree is null or v.accidentFree = :accidentFree)
 			order by l.createdAt desc
 			""")
 	Page<CarListing> searchAvailable(
@@ -42,5 +43,6 @@ public interface CarListingRepository extends JpaRepository<CarListing, Long> {
 			@Param("minPrice") BigDecimal minPrice,
 			@Param("maxPrice") BigDecimal maxPrice,
 			@Param("maxMileage") Integer maxMileage,
+			@Param("accidentFree") Boolean accidentFree,
 			Pageable pageable);
 }

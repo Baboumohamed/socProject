@@ -19,6 +19,9 @@ import {
   NearbyGarage,
   NotificationListResponse,
   PageResponse,
+  PublicImageDto,
+  PublicListingDetail,
+  PublicListingSummary,
   ReviewItem,
   UserAccount,
   Vehicle,
@@ -30,6 +33,35 @@ export class ApiService {
 
   getGatewayHealth(): Observable<{ status: string; components?: Record<string, unknown> }> {
     return this.http.get<{ status: string; components?: Record<string, unknown> }>('/actuator/health');
+  }
+
+  getPublicListings(filters: Record<string, string | number | boolean | undefined | null> = {}): Observable<PageResponse<PublicListingSummary>> {
+    let params = new HttpParams().set('size', '24');
+    for (const [k, v] of Object.entries(filters)) {
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        params = params.set(k, String(v).trim());
+      }
+    }
+    return this.http.get<PageResponse<PublicListingSummary>>('/api/public/listings', { params });
+  }
+
+  getPublicListingDetail(id: number): Observable<PublicListingDetail> {
+    return this.http.get<PublicListingDetail>(`/api/public/listings/${id}`);
+  }
+
+  uploadListingImage(listingId: number, file: File, main = false): Observable<PublicImageDto> {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('main', String(main));
+    return this.http.post<PublicImageDto>(`/api/listings/${listingId}/images`, fd);
+  }
+
+  setMainListingImage(listingId: number, imageId: number): Observable<unknown> {
+    return this.http.patch(`/api/listings/${listingId}/images/${imageId}/main`, {});
+  }
+
+  deleteListingImage(listingId: number, imageId: number): Observable<void> {
+    return this.http.delete<void>(`/api/listings/${listingId}/images/${imageId}`);
   }
 
   getListings(): Observable<Listing[]> {
@@ -92,8 +124,16 @@ export class ApiService {
     return this.http.get<Listing[]>('/api/listings/mine');
   }
 
-  createListing(payload: { vehicleId: number; askingPrice: number; currency: string; description: string }): Observable<Listing> {
+  createListing(payload: Record<string, unknown>): Observable<Listing> {
     return this.http.post<Listing>('/api/listings', payload);
+  }
+
+  updateListing(id: number, payload: Record<string, unknown>): Observable<Listing> {
+    return this.http.put<Listing>(`/api/listings/${id}`, payload);
+  }
+
+  getBookingById(id: number): Observable<Booking> {
+    return this.http.get<Booking>(`/api/bookings/${id}`);
   }
 
   updateListingStatus(id: number, status: string): Observable<Listing> {

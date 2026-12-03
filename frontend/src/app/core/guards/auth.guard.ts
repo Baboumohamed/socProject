@@ -25,9 +25,8 @@ export function roleGuard(allowed: UserRole[]): CanActivateFn {
         if (role && allowed.includes(role)) {
           return true;
         }
-        return router.createUrlTree(['/dashboard']);
+        return router.createUrlTree(['/forbidden']);
       })
     );
   };
 }
-

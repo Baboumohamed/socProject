@@ -15,7 +15,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
     <div class="stack">
       <div class="row-between">
         <h2>My Inspection Bookings</h2>
-        <a class="primary-button" routerLink="/book">+ New booking</a>
+        <a class="primary-button" routerLink="/">Browse cars to inspect</a>
       </div>
 
       @if (loading()) {
@@ -26,16 +26,19 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
         @for (b of bookings(); track b.id) {
           <article class="card row-between">
             <div>
-              <strong>#{{ b.id }} {{ b.make }} {{ b.model }} — {{ b.packageName }}</strong>
+              <a class="text-button" [routerLink]="['/dashboard/tickets', b.id]" style="padding:0;font-size:13px">
+                #{{ b.id }} {{ b.make }} {{ b.model }} — {{ b.packageName }}
+              </a>
               <div class="muted">{{ b.garageName }} · {{ b.preferredAt | date:'medium' }}</div>
             </div>
             <div class="row-actions">
               <app-status-badge [status]="b.status" />
+              <a class="text-button" [routerLink]="['/dashboard/tickets', b.id]">Timeline</a>
               @if (cancellable(b.status)) {
                 <button class="text-button text-danger" type="button" (click)="cancel(b.id)">Cancel</button>
               }
               @if (b.status === 'COMPLETED') {
-                <a class="text-button" [routerLink]="['/report', b.id]">View report</a>
+                <a class="text-button" [routerLink]="['/report', b.id]">Report</a>
               }
             </div>
           </article>
@@ -96,4 +99,3 @@ export class BuyerTicketsComponent implements OnInit {
     });
   }
 }
-

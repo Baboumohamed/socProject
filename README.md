@@ -1,6 +1,6 @@
 # AutoInspect — Distributed Pre-Purchase Vehicle Inspection Platform
 
-AutoInspect is a multi-protocol Service-Oriented Computing (SOC) platform that connects used-car buyers, sellers, and certified inspection garages. Buyers can book pre-purchase inspections on their own vehicles or marketplace listings, garages complete an immutable 13-category diagnostic checklist with certified PDF export, and administrators oversee verification, users, packages, analytics, and audit logs.
+AutoInspect is a marketplace-first, multi-protocol Service-Oriented Computing (SOC) platform that connects used-car buyers, sellers, and certified inspection garages. Visitors browse the public marketplace and inspect full car specs or seller contact details without logging in, then sign in as a Buyer to book an independent pre-purchase inspection at a verified garage or register as a Seller to publish listings with photos.
 
 ---
 
@@ -8,8 +8,9 @@ AutoInspect is a multi-protocol Service-Oriented Computing (SOC) platform that c
 
 | Role | Responsibilities & Key Journey |
 |---|---|
-| **Buyer (`BUYER`)** | Register private vehicles, browse/search marketplace listings, send inquiries to sellers, search nearby verified garages, reserve live time slots, track inspection status in real time (SSE), download certified PDF reports, and submit 1–5 star reviews. |
-| **Seller (`SELLER`)** | Register vehicles, upload photos via `document-service`, publish marketplace listings (keeping registration/VIN private), accept or decline buyer inquiries, and confirm/reject inspection requests on listed cars. |
+| **Guest (Unauthenticated)** | Browse `/` marketplace, filter by make/model/city/fuel/price/mileage/accident history, open `/cars/:id` full gallery & specs, view seller contact (`tel:` / optional `mailto:`), browse `/garages` + reviews and `/how-it-works`. |
+| **Buyer (`BUYER`)** | Request a garage inspection from any listing (`/book?listingId=...`), pick a live slot, track status timeline (`/dashboard/tickets/:id`), receive real-time SSE notifications, download certified PDF reports, and submit 1–5 star reviews. |
+| **Seller (`SELLER`)** | Click **Sell your car** (`/sell`) to publish vehicles with condition/accident history and 1–8 photos, manage listings (edit, mark sold, delete) on `/dashboard/listings`, and confirm or decline inspection visits on `/dashboard/bookings`. |
 | **Garage (`GARAGE`)** | Apply for verification (synced with SOAP registry), manage profile & weekly availability schedules/exceptions, upload compliance documents, accept/assign/start/complete inspection tickets, draft and submit immutable 13-category reports, and record post-submission amendments. |
 | **Admin (`ADMIN`)** | Approve, reject, or suspend garages; enable/disable user accounts; create/deactivate inspection packages; inspect platform analytics charts; and search/export CSV audit logs. |
 
@@ -135,13 +136,17 @@ docker compose ps
 
 ## 7. Demo Accounts & Guided Walkthrough
 
-With `SPRING_PROFILES_ACTIVE=dev` (default in `.env.example`), `DevDemoSeeder` seeds:
+With `SPRING_PROFILES_ACTIVE=dev` (default in `.env.example`), `DevDemoSeeder` seeds 5 realistic listings (mix of clean and accidented vehicles with 3 photos each) and demo accounts:
 - **Admin:** `admin@autoinspect.tn` / `AdminChangeMe2026!`
 - **Buyer:** `buyer@autoinspect.tn` / `AutoInspect2026!`
 - **Seller:** `seller@autoinspect.tn` / `AutoInspect2026!`
 - **Garage:** `garage@autoinspect.tn` / `AutoInspect2026!` (pre-approved near Tunis with Mon–Sat 08:00–17:00 slots)
 
-**Happy Path:** Sign in on `/login` as Buyer → browse `/cars` → click **Inspect this car** (`/book?listingId=...`) → pick an available slot and submit → sign in as Garage on `/dashboard/tickets` → **Schedule** → **Start inspection** → open **13-point checklist** (`/dashboard/inspection/:id`) → **Submit immutable report** → switch to Buyer → open notification bell, view `/report/:id`, download PDF, and submit a review on `/dashboard/reviews`.
+**Happy Path:**
+1. **Browse as guest:** Open `http://localhost:3000/`, filter listings, open `/cars/1`, inspect characteristics, photos, and click **Call seller** directly without signing in.
+2. **Book inspection as Buyer:** Click **Request a garage inspection** → redirected to `/login?returnUrl=/book?listingId=1` → sign in as `buyer@autoinspect.tn` → choose a verified garage & live slot → confirm → inspect timeline at `/dashboard/tickets/:id`.
+3. **Complete inspection as Garage:** Sign in as `garage@autoinspect.tn` on `/dashboard/tickets` → **Schedule** → **Start inspection** → open **13-point checklist** (`/dashboard/inspection/:id`) → **Submit immutable report**.
+4. **Sell a car as Seller:** Click **Sell your car** → sign in or register as `SELLER` (`/register?role=SELLER&returnUrl=/sell`) → complete the 4-step `/sell` wizard with photos.
 
 ---
 

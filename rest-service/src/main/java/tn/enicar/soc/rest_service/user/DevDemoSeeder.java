@@ -4,7 +4,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.LocalTime;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
@@ -80,6 +85,8 @@ public class DevDemoSeeder implements CommandLineRunner {
 						LocalTime.of(8, 0), LocalTime.of(17, 0), 60, true));
 			}
 		}
+
+		normalizeAndSeedGarages();
 
 		if (vehicles.findAllByOwner_IdOrderByIdDesc(buyer.getId()).isEmpty()) {
 			vehicles.save(new Vehicle(buyer, "Volkswagen", "Golf 8", 2022, "215-TN-4021",
@@ -224,6 +231,160 @@ public class DevDemoSeeder implements CommandLineRunner {
 			return "hyundai-i20";
 		}
 		return null;
+	}
+
+	private static final Pattern TIMESTAMP_NAME = Pattern.compile(".*\\b\\d{9,}\\b.*");
+
+	private record DemoGarageSpec(String email, String name, String address, String phone,
+			double latitude, double longitude, String regNumber,
+			String servicesOffered, String equipmentInfo, String workingHours) {
+	}
+
+	private static final List<DemoGarageSpec> DEMO_GARAGES = List.of(
+			new DemoGarageSpec("garage-marsa@autoinspect.tn", "Marsa Auto Expertise",
+					"42 Avenue Habib Bourguiba, La Marsa, Tunis", "+216 71 742 310",
+					36.8782, 10.3247, "TN-REG-2026-002",
+					"Hybrid & electric vehicle diagnostics, battery health check, road test",
+					"Autel MaxiSys Ultra, EV high-voltage tester, digital alignment rack",
+					"Mon-Sat 08:00-17:30"),
+			new DemoGarageSpec("garage-ariana@autoinspect.tn", "Ennasr Diagnostic Center",
+					"18 Avenue Hédi Nouira, Ennasr 2, Ariana", "+216 70 819 420",
+					36.8625, 10.1650, "TN-REG-2026-003",
+					"Full 13-point mechanical inspection, compression test, suspension bench",
+					"Launch X431 Pro, Maha shock & brake tester, borescope camera",
+					"Mon-Fri 08:00-18:00, Sat 08:30-13:30"),
+			new DemoGarageSpec("garage-megrine@autoinspect.tn", "Atelier Mégrine Contrôle",
+					"7 Rue de l'Industrie, Mégrine, Ben Arous", "+216 71 432 890",
+					36.7689, 10.2356, "TN-REG-2026-004",
+					"Chassis & bodywork thickness audit, diesel injection test, exhaust analysis",
+					"Elcometer 456 paint gauge, Bosch diesel test bench, 2-post hydraulic lift",
+					"Mon-Sat 07:30-16:30"),
+			new DemoGarageSpec("garage-manouba@autoinspect.tn", "Manouba Auto Check",
+					"25 Avenue de l'Indépendance, La Manouba", "+216 70 604 515",
+					36.8080, 10.0972, "TN-REG-2026-005",
+					"Pre-purchase transmission & clutch check, ABS/airbag scan, underbody inspection",
+					"Snap-on Zeus scanner, digital caliper brake gauge, pit inspection line",
+					"Mon-Sat 08:00-17:00"),
+			new DemoGarageSpec("garage-hammamlif@autoinspect.tn", "Cap Bon Auto Contrôle",
+					"91 Avenue de la République, Hammam-Lif, Ben Arous", "+216 71 291 640",
+					36.7308, 10.3278, "TN-REG-2026-006",
+					"Cooling & AC leak test, gearbox oil check, steering geometry audit",
+					"Texa Axone Nemo, ultrasonic leak detector, Hunter 3D wheel aligner",
+					"Mon-Sat 08:00-17:00"),
+			new DemoGarageSpec("garage-bizerte@autoinspect.tn", "Bizerte Nord Expertise Auto",
+					"12 Boulevard Hassan Nouri, Bizerte", "+216 72 438 190",
+					37.2746, 9.8739, "TN-REG-2026-007",
+					"Corrosion & coastal chassis audit, OBD-II scan, brake fluid test",
+					"Bosch ESI[tronic], digital paint meter, brake roller tester",
+					"Mon-Sat 08:00-17:00"),
+			new DemoGarageSpec("garage-nabeul@autoinspect.tn", "Nabeul Médina Diagnostics",
+					"33 Avenue Habib Thameur, Nabeul", "+216 72 285 730",
+					36.4561, 10.7376, "TN-REG-2026-008",
+					"Pre-purchase engine & turbo check, suspension diagnostic, battery test",
+					"Launch PAD VII, compression tester, digital OBD-II interface",
+					"Mon-Sat 08:00-17:00"),
+			new DemoGarageSpec("garage-sousse@autoinspect.tn", "Sousse Sahel Auto Lab",
+					"58 Boulevard Yasser Arafat, Sahloul, Sousse", "+216 73 364 920",
+					35.8256, 10.5920, "TN-REG-2026-009",
+					"Full electronic fault scan, paint depth mapping, drivetrain verification",
+					"Autel MS909, 4-post lift, electronic suspension bench",
+					"Mon-Sat 08:00-17:30"),
+			new DemoGarageSpec("garage-sfax@autoinspect.tn", "Sfax Sud Contrôle Technique",
+					"104 Route de Gabès Km 2, Sfax", "+216 74 452 180",
+					34.7318, 10.7445, "TN-REG-2026-010",
+					"High-mileage & commercial inspection, diesel common-rail check, axle audit",
+					"Bosch KTS 560, smoke opacity meter, hydraulic play detector",
+					"Mon-Sat 07:30-16:30"));
+
+	private void normalizeAndSeedGarages() {
+		List<Garage> all = garages.findAll().stream()
+				.sorted(Comparator.comparing(Garage::getId))
+				.toList();
+		Set<String> usedNames = new HashSet<>();
+		for (Garage existing : all) {
+			if (!isSmokeOrTimestampGarage(existing.getName())) {
+				usedNames.add(existing.getName().trim().toLowerCase(Locale.ROOT));
+			}
+		}
+
+		int overflowCounter = 1;
+		for (Garage existing : all) {
+			if (!isSmokeOrTimestampGarage(existing.getName())) {
+				continue;
+			}
+			DemoGarageSpec spec = nextUnusedGarageSpec(usedNames);
+			if (spec == null) {
+				String fallbackName = "Centre Auto Tunisie " + overflowCounter;
+				while (usedNames.contains(fallbackName.toLowerCase(Locale.ROOT))) {
+					overflowCounter++;
+					fallbackName = "Centre Auto Tunisie " + overflowCounter;
+				}
+				spec = new DemoGarageSpec(
+						existing.getAccount().getEmail(),
+						fallbackName,
+						"Zone Industrielle Charguia " + overflowCounter + ", Tunis",
+						String.format("+216 71 80%04d", 1000 + overflowCounter),
+						36.8420 + (overflowCounter * 0.004),
+						10.2050 + (overflowCounter * 0.004),
+						String.format("TN-REG-2026-%03d", 10 + overflowCounter),
+						"Pre-purchase mechanical & electronic inspection, brake and suspension audit",
+						"Multibrand OBD-II diagnostic station, 2-post lift, paint depth gauge",
+						"Mon-Sat 08:00-17:00");
+				overflowCounter++;
+			}
+			existing.updateProfile(spec.name(), spec.address(), spec.phone(),
+					spec.latitude(), spec.longitude(), spec.regNumber(),
+					spec.servicesOffered(), spec.equipmentInfo(), spec.workingHours());
+			if ("Smoke GARAGE".equalsIgnoreCase(existing.getAccount().getFullName())) {
+				existing.getAccount().updateProfile(spec.name(), spec.phone());
+			}
+			garages.save(existing);
+			usedNames.add(spec.name().toLowerCase(Locale.ROOT));
+		}
+
+		garages.flush();
+		long approvedCount = garages.countByStatus(GarageStatus.APPROVED);
+		for (DemoGarageSpec spec : DEMO_GARAGES) {
+			if (approvedCount >= 5) {
+				break;
+			}
+			if (usedNames.contains(spec.name().toLowerCase(Locale.ROOT))) {
+				continue;
+			}
+			UserAccount acc = ensureUser(spec.email(), "AutoInspect2026!", UserRole.GARAGE,
+					spec.name(), spec.phone());
+			if (garages.findByAccount_Id(acc.getId()).isPresent()) {
+				continue;
+			}
+			Garage g = new Garage(acc, spec.name(), spec.address(), spec.phone(),
+					spec.latitude(), spec.longitude(), spec.regNumber(),
+					spec.servicesOffered(), spec.equipmentInfo(), spec.workingHours());
+			g.setStatus(GarageStatus.APPROVED, "Seeded dev demo garage");
+			g = garages.save(g);
+			for (short day = 1; day <= 6; day++) {
+				schedules.save(new GarageAvailabilitySchedule(g, day,
+						LocalTime.of(8, 0), LocalTime.of(17, 0), 60, true));
+			}
+			usedNames.add(spec.name().toLowerCase(Locale.ROOT));
+			approvedCount++;
+		}
+	}
+
+	private static DemoGarageSpec nextUnusedGarageSpec(Set<String> usedNames) {
+		for (DemoGarageSpec spec : DEMO_GARAGES) {
+			if (!usedNames.contains(spec.name().toLowerCase(Locale.ROOT))) {
+				return spec;
+			}
+		}
+		return null;
+	}
+
+	private static boolean isSmokeOrTimestampGarage(String name) {
+		if (name == null || name.isBlank()) {
+			return true;
+		}
+		String lower = name.trim().toLowerCase(Locale.ROOT);
+		return lower.contains("smoke garage") || TIMESTAMP_NAME.matcher(name).matches();
 	}
 
 	private UserAccount ensureUser(String email, String rawPassword, UserRole role, String name, String phone) {

@@ -1,0 +1,117 @@
+type Query {
+  cars: [Listing!]!
+  listings: [Listing!]!
+  listing(id: ID!): Listing
+  inspectionPackages: [InspectionPackage!]!
+  nearbyApprovedGarages(latitude: Float!, longitude: Float!, radiusKm: Float = 50): [Garage!]!
+  myBookings: [Booking!]
+  myInquiries: [Inquiry!]
+  sellerInquiries: [Inquiry!]
+}
+
+type Mutation {
+  contactSeller(listingId: ID!, message: String!): Inquiry!
+  requestInspection(input: InspectionRequestInput!): Booking!
+}
+
+input InspectionRequestInput {
+  vehicleId: ID
+  listingId: ID
+  packageId: ID!
+  garageId: ID!
+  preferredAt: String!
+}
+
+type Listing {
+  id: ID!
+  car: Car!
+  askingPrice: Float!
+  currency: String!
+  description: String!
+  status: ListingStatus!
+  createdAt: String!
+}
+
+type Car {
+  id: ID!
+  make: String!
+  model: String!
+  year: Int!
+  mileage: Int!
+  fuelType: String!
+  transmission: String!
+  location: String!
+  latitude: Float!
+  longitude: Float!
+}
+
+type InspectionPackage {
+  id: ID!
+  code: String!
+  name: String!
+  description: String
+  price: Float!
+  estimatedMinutes: Int!
+}
+
+type Garage {
+  id: ID!
+  name: String!
+  address: String!
+  phone: String!
+  latitude: Float!
+  longitude: Float!
+  distanceKm: Float!
+}
+
+type Booking {
+  id: ID!
+  vehicleId: ID!
+  make: String!
+  model: String!
+  listingId: ID
+  packageCode: String!
+  packageName: String!
+  garageId: ID!
+  garageName: String!
+  preferredAt: String!
+  status: BookingStatus!
+  createdAt: String!
+}
+
+type Inquiry {
+  id: ID!
+  listingId: ID!
+  make: String!
+  model: String!
+  message: String!
+  status: InquiryStatus!
+  buyerEmail: String
+}
+
+enum ListingStatus {
+  AVAILABLE
+  RESERVED
+  SOLD
+  WITHDRAWN
+}
+
+enum BookingStatus {
+  CREATED
+  PENDING_SELLER_CONFIRMATION
+  PENDING_ASSIGNMENT
+  ASSIGNED
+  ACCEPTED
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  REJECTED
+}
+
+enum InquiryStatus {
+  NEW
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}

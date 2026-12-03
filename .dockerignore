@@ -1,0 +1,11 @@
+**/target/
+**/.mvn/
+.git/
+*.iml
+*.log
+*.mv.db
+*.trace.db
+garage-db*
+data/
+.env
+

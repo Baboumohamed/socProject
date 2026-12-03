@@ -1,0 +1,140 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: postgres
+      REST_DB_PASSWORD: ${REST_DB_PASSWORD:?REST_DB_PASSWORD is required}
+      SOAP_DB_PASSWORD: ${SOAP_DB_PASSWORD:?SOAP_DB_PASSWORD is required}
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?NOTIFICATION_DB_PASSWORD is required}
+      DOCUMENT_DB_PASSWORD: ${DOCUMENT_DB_PASSWORD:?DOCUMENT_DB_PASSWORD is required}
+      ORCHESTRATOR_DB_PASSWORD: ${ORCHESTRATOR_DB_PASSWORD:?ORCHESTRATOR_DB_PASSWORD is required}
+      GRPC_DB_PASSWORD: ${GRPC_DB_PASSWORD:?GRPC_DB_PASSWORD is required}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./infra/postgres/init-databases.sh:/docker-entrypoint-initdb.d/01-init-databases.sh:ro
+    networks:
+      - autoinspect-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d postgres"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
+
+  api-gateway:
+    image: autoinspect-api-gateway:local
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    environment:
+      REST_SERVICE_URL: http://rest-service:8081
+      GRAPHQL_SERVICE_URL: http://graphql-service:8083
+      SOAP_SERVICE_URL: http://soap-service:8082
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    networks:
+      - autoinspect-net
+    depends_on:
+      rest-service:
+        condition: service_healthy
+      graphql-service:
+        condition: service_healthy
+      soap-service:
+        condition: service_healthy
+
+  rest-service:
+    image: autoinspect-rest-service:local
+    build:
+      context: .
+      dockerfile: rest-service/Dockerfile
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/rest_db
+      SPRING_DATASOURCE_USERNAME: rest_user
+      SPRING_DATASOURCE_PASSWORD: ${REST_DB_PASSWORD:?REST_DB_PASSWORD is required}
+      SOAP_VERIFICATION_URL: http://soap-service:8082/ws
+      AUTOINSPECT_SOAP_API_KEY: ${AUTOINSPECT_SOAP_API_KEY:?AUTOINSPECT_SOAP_API_KEY is required}
+      AUTOINSPECT_ADMIN_EMAIL: ${AUTOINSPECT_ADMIN_EMAIL:?AUTOINSPECT_ADMIN_EMAIL is required}
+      AUTOINSPECT_ADMIN_PASSWORD: ${AUTOINSPECT_ADMIN_PASSWORD:?AUTOINSPECT_ADMIN_PASSWORD is required}
+      GRPC_SERVICE_TARGET: static://grpc-service:9090
+    expose:
+      - "8081"
+    networks:
+      - autoinspect-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      soap-service:
+        condition: service_healthy
+      grpc-service:
+        condition: service_started
+
+  soap-service:
+    image: autoinspect-soap-service:local
+    build:
+      context: .
+      dockerfile: soap-service/Dockerfile
+    environment:
+      AUTOINSPECT_SOAP_API_KEY: ${AUTOINSPECT_SOAP_API_KEY:?AUTOINSPECT_SOAP_API_KEY is required}
+      DATABASE_URL: jdbc:postgresql://postgres:5432/soap_db
+      DATABASE_USERNAME: soap_user
+      DATABASE_PASSWORD: ${SOAP_DB_PASSWORD:?SOAP_DB_PASSWORD is required}
+    expose:
+      - "8082"
+    networks:
+      - autoinspect-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8082/actuator/health || exit 1"]
+      interval: 15s
+      timeout: 3s
+      start_period: 90s
+      retries: 3
+
+  graphql-service:
+    image: autoinspect-graphql-service:local
+    build:
+      context: .
+      dockerfile: graphql-service/Dockerfile
+    environment:
+      REST_SERVICE_URL: http://rest-service:8081
+    expose:
+      - "8083"
+    networks:
+      - autoinspect-net
+    depends_on:
+      rest-service:
+        condition: service_healthy
+
+  grpc-service:
+    image: autoinspect-grpc-service:local
+    build:
+      context: .
+      dockerfile: grpc-service/Dockerfile
+    expose:
+      - "9090"
+    networks:
+      - autoinspect-net
+
+  frontend:
+    image: autoinspect-frontend:local
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    networks:
+      - autoinspect-net
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+
+networks:
+  autoinspect-net:
+    driver: bridge
+
+volumes:
+  pg-data:

@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL
+  CREATE ROLE rest_user WITH LOGIN PASSWORD '${REST_DB_PASSWORD:?REST_DB_PASSWORD is required}';
+  CREATE ROLE soap_user WITH LOGIN PASSWORD '${SOAP_DB_PASSWORD:?SOAP_DB_PASSWORD is required}';
+  CREATE ROLE notification_user WITH LOGIN PASSWORD '${NOTIFICATION_DB_PASSWORD:?NOTIFICATION_DB_PASSWORD is required}';
+  CREATE ROLE document_user WITH LOGIN PASSWORD '${DOCUMENT_DB_PASSWORD:?DOCUMENT_DB_PASSWORD is required}';
+  CREATE ROLE orchestrator_user WITH LOGIN PASSWORD '${ORCHESTRATOR_DB_PASSWORD:?ORCHESTRATOR_DB_PASSWORD is required}';
+  CREATE ROLE grpc_user WITH LOGIN PASSWORD '${GRPC_DB_PASSWORD:?GRPC_DB_PASSWORD is required}';
+
+  CREATE DATABASE rest_db OWNER rest_user;
+  CREATE DATABASE soap_db OWNER soap_user;
+  CREATE DATABASE notification_db OWNER notification_user;
+  CREATE DATABASE document_db OWNER document_user;
+  CREATE DATABASE orchestrator_db OWNER orchestrator_user;
+  CREATE DATABASE grpc_db OWNER grpc_user;
+EOSQL
+

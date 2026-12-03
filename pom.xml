@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<groupId>tn.enicar.soc</groupId>
+	<artifactId>autoinspect-parent</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<packaging>pom</packaging>
+	<name>AutoInspect SOC Platform</name>
+	<description>Aggregator POM for all AutoInspect microservices and infrastructure modules</description>
+
+	<modules>
+		<module>api-gateway</module>
+		<module>rest-service</module>
+		<module>soap-service</module>
+		<module>graphql-service</module>
+		<module>grpc-service</module>
+	</modules>
+</project>
+

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f5f2">
+    <meta name="description" content="Know the car before you buy it. AutoInspect connects you with trusted independent vehicle inspectors.">
+    <title>AutoInspect — Buy with clarity</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="AutoInspect home">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span>autoinspect</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#marketplace">Cars</a>
+        <a href="#garages">Verified garages</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#trust">Our standard</a>
+      </nav>
+      <a class="nav-cta" href="#booking">Book an inspection <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span> A clearer way to buy used</p>
+          <h1>Love the car.<br><span>Know the facts.</span></h1>
+          <p class="hero-description">A second opinion from a qualified professional can make all the difference. Get to know the vehicle before you make it yours.</p>
+          <a class="primary-button" href="#booking">Start an inspection <span aria-hidden="true">→</span></a>
+          <p class="quiet-note">Independent inspections. Confident decisions.</p>
+        </div>
+        <div class="hero-art" role="img" aria-label="Abstract illustration of a vehicle under inspection">
+          <div class="orbit orbit-one"></div>
+          <div class="orbit orbit-two"></div>
+          <div class="art-label label-top"><span class="label-icon">✓</span><span><b>Details matter</b><small>Look beyond the listing</small></span></div>
+          <svg class="car-illustration" viewBox="0 0 760 340" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M92 229h40l38-70c10-18 25-29 46-33l130-25c22-4 42-1 60 10l111 68 87 17c27 5 43 23 43 49v24H92v-40Z" fill="#222624"/>
+            <path d="m222 149 131-25c17-3 32-1 45 7l76 47H186l25-45c3-5 7-8 11-9Z" fill="#d9e1d7"/>
+            <path d="m370 127 21 4c4 1 8 3 12 5l77 47H356l14-56Z" fill="#c1d0c3"/>
+            <path d="M184 194h414" stroke="#626b63" stroke-width="3"/>
+            <path d="M115 226h54m407 0h50" stroke="#c3e66b" stroke-width="9" stroke-linecap="round"/>
+            <circle cx="221" cy="266" r="44" fill="#121513"/><circle cx="221" cy="266" r="21" fill="#d3d8d1"/>
+            <circle cx="543" cy="266" r="44" fill="#121513"/><circle cx="543" cy="266" r="21" fill="#d3d8d1"/>
+            <path d="M247 108c25-25 61-40 99-40m47 2c33 3 64 16 87 37" stroke="#c3e66b" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 9"/>
+            <circle cx="346" cy="68" r="5" fill="#c3e66b"/><circle cx="483" cy="107" r="5" fill="#c3e66b"/>
+          </svg>
+          <div class="art-label label-bottom"><span class="label-icon">⌕</span><span><b>Look closer</b><small>Make an informed choice</small></span></div>
+          <p class="art-caption">THE CONFIDENCE TO CHOOSE WELL</p>
+        </div>
+      </section>
+
+      <section class="trust-strip" id="trust" aria-label="Our service principles">
+        <div><span class="strip-number">01</span><span><b>People, not guesswork</b><small>Qualified independent professionals</small></span></div>
+        <div><span class="strip-number">02</span><span><b>Clarity, not pressure</b><small>Understand what you are considering</small></span></div>
+        <div><span class="strip-number">03</span><span><b>Your decision, always</b><small>Information to help you choose</small></span></div>
+      </section>
+
+      <section class="marketplace" id="marketplace">
+        <div class="section-heading">
+          <p class="eyebrow">The AutoInspect marketplace</p>
+          <h2>Find your next car.</h2>
+        </div>
+        <div class="marketplace-toolbar">
+          <label class="search-field">Search listings<input id="listing-search" type="search" placeholder="Make, model or location"></label>
+          <p id="listing-status" class="form-message" role="status" aria-live="polite">Loading available cars…</p>
+        </div>
+        <div class="listing-grid" id="listing-grid" aria-live="polite"></div>
+      </section>
+
+      <section class="garage-finder" id="garages">
+        <div class="section-heading">
+          <p class="eyebrow">Independent inspection network</p>
+          <h2>Find a verified garage nearby.</h2>
+          <p class="form-intro">Only garages approved by AutoInspect appear here. Search by map coordinates to see the closest options.</p>
+        </div>
+        <form id="garage-search" class="garage-search">
+          <label>Latitude<input name="latitude" type="number" step="any" min="-90" max="90" value="36.8" required></label>
+          <label>Longitude<input name="longitude" type="number" step="any" min="-180" max="180" value="10.18" required></label>
+          <label>Radius (km)<input name="radiusKm" type="number" min="1" max="200" value="50" required></label>
+          <button class="primary-button" type="submit">Search garages <span aria-hidden="true">→</span></button>
+        </form>
+        <p id="garage-message" class="form-message" role="status" aria-live="polite"></p>
+        <div class="garage-results">
+          <div class="garage-list" id="garage-list"></div>
+          <iframe id="garage-map" title="Map of verified garages" loading="lazy" referrerpolicy="no-referrer"
+            src="about:blank"></iframe>
+        </div>
+      </section>
+
+      <section class="process" id="how-it-works">
+        <div class="section-heading">
+          <p class="eyebrow">A better kind of test drive</p>
+          <h2>One more look.<br><span>A lot more clarity.</span></h2>
+        </div>
+        <div class="steps">
+          <article class="step-card">
+            <span class="step-index">01 / START</span>
+            <div class="step-icon" aria-hidden="true">⌖</div>
+            <h3>Tell us about the car</h3>
+            <p>Share the vehicle and where it can be inspected. We’ll help you understand what comes next.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-index">02 / INSPECT</span>
+            <div class="step-icon" aria-hidden="true">⌕</div>
+            <h3>Get an expert perspective</h3>
+            <p>A verified professional takes a closer look at the details that are easy to miss.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-index">03 / DECIDE</span>
+            <div class="step-icon" aria-hidden="true">↗</div>
+            <h3>Choose with confidence</h3>
+            <p>Use a professional inspection to make a more informed decision before you buy.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="booking" id="booking">
+        <div class="section-heading">
+          <p class="eyebrow">Your next step</p>
+          <h2>Start with the details.</h2>
+        </div>
+        <div class="booking-shell">
+          <section class="account-panel" id="account-panel" aria-labelledby="account-heading">
+            <p class="step-index">YOUR ACCOUNT</p>
+            <h3 id="account-heading">Sign in to get started</h3>
+            <p class="form-intro">Create an account or sign in to keep your vehicles and inspection requests private.</p>
+            <form id="auth-form">
+              <label>Email address<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+              <label>Password<input name="password" type="password" autocomplete="current-password" required minlength="12" maxlength="72"></label>
+              <label id="role-field" hidden>Account type
+                <select name="role">
+                  <option value="BUYER">Buyer</option>
+                  <option value="SELLER">Seller</option>
+                  <option value="GARAGE">Garage</option>
+                </select>
+              </label>
+              <button class="primary-button" id="sign-in-button" type="submit">Sign in <span aria-hidden="true">→</span></button>
+              <button class="text-button" id="register-button" type="button">New here? Create an account</button>
+            </form>
+            <p class="form-message" id="account-message" role="status" aria-live="polite"></p>
+          </section>
+
+          <section class="booking-panel" id="booking-panel" hidden aria-labelledby="booking-heading">
+            <div class="panel-heading">
+              <div><p class="step-index">INSPECTION REQUEST</p><h3 id="booking-heading">Tell us about the vehicle</h3></div>
+              <button class="text-button" id="signout-button" type="button">Sign out</button>
+            </div>
+            <form id="vehicle-form" class="form-grid">
+              <label>Make<input name="make" autocomplete="off" required maxlength="80" placeholder="e.g. Toyota"></label>
+              <label>Model<input name="model" autocomplete="off" required maxlength="80" placeholder="e.g. Corolla"></label>
+              <label>Year<input name="manufacturingYear" type="number" min="1886" max="2100" required></label>
+              <label>Registration number<input name="registrationNumber" required maxlength="20"></label>
+              <label>VIN <span class="optional">(optional)</span><input name="vin" maxlength="17" pattern="[A-HJ-NPR-Z0-9]{17}" title="Enter a 17-character VIN, or leave blank"></label>
+              <label>Mileage<input name="mileage" type="number" min="0" required></label>
+              <label>Fuel type<input name="fuelType" required maxlength="30" placeholder="e.g. Petrol"></label>
+              <label>Transmission<input name="transmission" required maxlength="30" placeholder="e.g. Automatic"></label>
+              <label class="full-width">Inspection location<input name="location" required maxlength="300" placeholder="City or address"></label>
+              <label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" required></label>
+              <label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" required></label>
+              <button class="primary-button full-width" type="submit">Save vehicle <span aria-hidden="true">→</span></button>
+            </form>
+            <p class="form-message" id="vehicle-message" role="status" aria-live="polite"></p>
+            <div class="saved-vehicles" id="saved-vehicles" hidden>
+              <h4>Request an inspection</h4>
+              <form id="booking-form" class="form-grid">
+                <label class="full-width">Vehicle or marketplace car<select name="vehicleSelection" required></select></label>
+                <label class="full-width">Inspection package<select name="packageId" required></select></label>
+                <label class="full-width">Verified garage<select name="garageId" required></select></label>
+                <label class="full-width">Preferred date and time<input name="preferredAt" type="datetime-local" required></label>
+                <button class="primary-button full-width" type="submit">Send inspection request <span aria-hidden="true">→</span></button>
+              </form>
+            </div>
+            <div class="request-list" id="request-list">
+              <h4>Your requests</h4>
+              <p class="empty-state">Your inspection requests will appear here.</p>
+            </div>
+          </section>
+          <section class="booking-panel" id="seller-panel" hidden aria-labelledby="seller-heading">
+            <div class="panel-heading">
+              <div><p class="step-index">SELLER DASHBOARD</p><h3 id="seller-heading">Manage your listings</h3></div>
+              <button class="text-button" id="seller-signout-button" type="button">Sign out</button>
+            </div>
+            <p class="form-intro">Add a vehicle, then publish it to the public marketplace. Your registration and VIN stay private.</p>
+            <form id="seller-vehicle-form" class="form-grid">
+              <label>Make<input name="make" required maxlength="80"></label>
+              <label>Model<input name="model" required maxlength="80"></label>
+              <label>Year<input name="manufacturingYear" type="number" min="1886" max="2100" required></label>
+              <label>Registration number<input name="registrationNumber" required maxlength="20"></label>
+              <label>VIN <span class="optional">(optional)</span><input name="vin" maxlength="17" pattern="[A-HJ-NPR-Z0-9]{17}"></label>
+              <label>Mileage<input name="mileage" type="number" min="0" required></label>
+              <label>Fuel type<input name="fuelType" required maxlength="30"></label>
+              <label>Transmission<input name="transmission" required maxlength="30"></label>
+              <label class="full-width">Location<input name="location" required maxlength="300"></label>
+              <label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" required></label>
+              <label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" required></label>
+              <button class="primary-button full-width" type="submit">Save vehicle <span aria-hidden="true">→</span></button>
+            </form>
+            <form id="seller-listing-form" class="form-grid">
+              <label class="full-width">Vehicle to list<select name="vehicleId" required></select></label>
+              <label>Asking price<input name="askingPrice" type="number" min="0.01" step="0.01" required></label>
+              <label>Currency<input name="currency" value="TND" pattern="[A-Za-z]{3}" maxlength="3" required></label>
+              <label class="full-width">Description<textarea name="description" maxlength="2000" required></textarea></label>
+              <button class="primary-button full-width" type="submit">Publish listing <span aria-hidden="true">→</span></button>
+            </form>
+            <p class="form-message" id="seller-message" role="status" aria-live="polite"></p>
+            <div class="request-list" id="seller-listings"></div>
+            <div class="request-list" id="seller-inquiries"></div>
+          </section>
+          <section class="booking-panel" id="garage-panel" hidden aria-labelledby="garage-account-heading">
+            <div class="panel-heading">
+              <div><p class="step-index">GARAGE PARTNER</p><h3 id="garage-account-heading">Apply to join the network</h3></div>
+              <button class="text-button" id="garage-signout-button" type="button">Sign out</button>
+            </div>
+            <form id="garage-application-form" class="form-grid">
+              <label>Garage name<input name="name" maxlength="120" required></label>
+              <label>Phone<input name="phone" maxlength="30" required></label>
+              <label class="full-width">Address<input name="address" maxlength="300" required></label>
+              <label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any" required></label>
+              <label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any" required></label>
+              <button class="primary-button full-width" type="submit">Submit for verification <span aria-hidden="true">→</span></button>
+            </form>
+            <p class="form-message" id="garage-account-message" role="status" aria-live="polite"></p>
+            <p class="form-message" id="garage-application-state" role="status" aria-live="polite"></p>
+            <div class="request-list" id="garage-bookings" hidden></div>
+          </section>
+          <section class="booking-panel" id="admin-panel" hidden aria-labelledby="admin-heading">
+            <div class="panel-heading">
+              <div><p class="step-index">ADMINISTRATION</p><h3 id="admin-heading">Garage verification</h3></div>
+              <button class="text-button" id="admin-signout-button" type="button">Sign out</button>
+            </div>
+            <p class="form-message" id="admin-message" role="status" aria-live="polite"></p>
+            <div class="request-list" id="pending-garages"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="closing">
+        <div>
+          <p class="eyebrow">A little more certainty goes a long way</p>
+          <h2>Make your next car<br>feel like the right one.</h2>
+        </div>
+        <a class="secondary-button" href="#booking">Start an inspection <span aria-hidden="true">↗</span></a>
+      </section>
+    </main>
+
+    <footer>
+      <a class="brand footer-brand" href="#"><span class="brand-mark" aria-hidden="true">A</span><span>autoinspect</span></a>
+      <p>Better information for your next move.</p>
+      <a href="/api/docs/ui">API documentation</a>
+      <span class="service-status"><span class="status-dot" id="status-dot"></span><span id="service-status" role="status">Checking platform status</span></span>
+    </footer>
+  </body>
+</html>

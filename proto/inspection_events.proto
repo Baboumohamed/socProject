@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package autoinspect.events.v1;
+
+option java_multiple_files = true;
+option java_package = "tn.enicar.soc.grpc_service.proto";
+
+service InspectionEvents {
+  rpc PublishEvent (InspectionEvent) returns (EventAcknowledgement);
+  rpc Subscribe (EventSubscription) returns (stream InspectionEvent);
+}
+
+message InspectionEvent {
+  string event_id = 1;
+  string ticket_id = 2;
+  string assignment_id = 3;
+  string mechanic_id = 4;
+  string status = 5;
+  string occurred_at = 6;
+  string garage_id = 7;
+}
+
+message EventAcknowledgement {
+  string event_id = 1;
+  bool accepted = 2;
+}
+
+message EventSubscription {
+  string ticket_id = 1;
+  string mechanic_id = 2;
+  string garage_id = 3;
+}
+

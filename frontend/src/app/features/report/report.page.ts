@@ -10,58 +10,92 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
   standalone: true,
   imports: [DatePipe, LoadingComponent, StatusBadgeComponent],
   template: `
-    <div class="page-container">
+    <div class="page-container report-wrap">
       @if (loading()) {
         <app-loading label="Loading inspection report…" />
       } @else if (!report()) {
-        <div class="empty-state">Inspection report not found or not submitted yet.</div>
+        <div class="empty-state">Inspection report not found or still being prepared by the garage.</div>
       } @else {
         @if (report(); as r) {
-        <div class="card stack">
-          <div class="row-between">
+          <div class="card stack">
+            <div class="row-between">
+              <div>
+                <p class="eyebrow">Certified Inspection Report</p>
+                <h1>{{ r.garageName }}</h1>
+                <p class="muted" style="margin:0">
+                  Checked by {{ r.inspectorName || 'Certified Mechanic' }} · {{ r.submittedAt | date:'medium' }}
+                </p>
+              </div>
+              <div class="row-actions">
+                <app-status-badge [status]="r.overallVerdict" />
+                <app-status-badge [status]="r.status" />
+                <button class="primary-button" type="button" (click)="downloadPdf(r.ticketId)">Download PDF</button>
+              </div>
+            </div>
+
+            <div class="summary-grid">
+              <div class="summary-box">
+                <span class="muted">Mechanic's Summary</span>
+                <p>{{ r.summary || 'No summary provided.' }}</p>
+              </div>
+              <div class="summary-box">
+                <span class="muted">Issues Found</span>
+                <p>{{ r.defectsSummary || 'No defects noted.' }}</p>
+              </div>
+              <div class="summary-box">
+                <span class="muted">Safety Notes</span>
+                <p>{{ r.safetyConcerns || 'No safety concerns reported.' }}</p>
+              </div>
+              <div class="summary-box">
+                <span class="muted">Recommended Next Steps</span>
+                <p>{{ r.recommendations || 'No extra recommendations.' }}</p>
+              </div>
+            </div>
+
             <div>
-              <p class="eyebrow">Certified Inspection Report #{{ r.id }}</p>
-              <h2>Ticket #{{ r.ticketId }} — {{ r.garageName }}</h2>
+              <h3 style="margin-bottom:12px">13-Point Checkup Results</h3>
+              <div class="findings-list">
+                @for (f of r.findings; track f.categoryCode) {
+                  <div class="finding-row row-between">
+                    <div>
+                      <strong>{{ f.categoryLabel || f.categoryCode }}</strong>
+                      <div class="muted">{{ f.observations || f.description || 'Checked — no extra notes.' }}</div>
+                    </div>
+                    <app-status-badge [status]="f.conditionRating" />
+                  </div>
+                }
+              </div>
             </div>
-            <div class="row-actions">
-              <app-status-badge [status]="r.overallVerdict" />
-              <app-status-badge [status]="r.status" />
-              <button class="primary-button" type="button" (click)="downloadPdf(r.ticketId)">Download PDF</button>
-            </div>
-          </div>
-          <p class="muted">Inspector: {{ r.inspectorName || 'N/A' }} · Submitted: {{ r.submittedAt | date:'medium' }}</p>
-          <p><strong>Summary:</strong> {{ r.summary || 'N/A' }}</p>
-          <p><strong>Defects:</strong> {{ r.defectsSummary || 'None' }}</p>
-          <p><strong>Safety concerns:</strong> {{ r.safetyConcerns || 'None' }}</p>
-          <p><strong>Recommendations:</strong> {{ r.recommendations || 'None' }}</p>
 
-          <h3>13-Category Findings</h3>
-          <div class="stack">
-            @for (f of r.findings; track f.categoryCode) {
-              <div class="card row-between">
-                <div>
-                  <strong>{{ f.categoryLabel || f.categoryCode }}</strong>
-                  <div class="muted">{{ f.observations || f.description || 'No notes' }}</div>
+            @if (r.amendments.length) {
+              <div>
+                <h3 style="margin-bottom:10px">Report Updates</h3>
+                <div class="stack">
+                  @for (a of r.amendments; track a.id) {
+                    <div class="summary-box">
+                      <strong>{{ a.previousVerdict }} → {{ a.newVerdict }}</strong>
+                      <p class="muted" style="margin-top:4px">{{ a.reason }} — {{ a.changesSummary }}</p>
+                    </div>
+                  }
                 </div>
-                <app-status-badge [status]="f.conditionRating" />
               </div>
             }
           </div>
-
-          @if (r.amendments.length) {
-            <h3>Amendments</h3>
-            @for (a of r.amendments; track a.id) {
-              <div class="card">
-                <strong>{{ a.previousVerdict }} → {{ a.newVerdict }}</strong> ({{ a.amendedByEmail }})
-                <p class="muted">{{ a.reason }} — {{ a.changesSummary }}</p>
-              </div>
-            }
-          }
-        </div>
         }
       }
     </div>
   `,
+  styles: [`
+    .report-wrap { max-width: 900px; }
+    .report-wrap h1 { margin: 0 0 4px; font-size: clamp(24px, 3vw, 32px); }
+    .summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .summary-box { padding: 16px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); }
+    .summary-box span { font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px; }
+    .summary-box p { margin: 0; font-size: 14px; line-height: 1.5; }
+    .findings-list { display: grid; gap: 10px; }
+    .finding-row { padding: 14px 16px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); }
+    @media (max-width: 720px) { .summary-grid { grid-template-columns: 1fr; } }
+  `],
 })
 export class ReportPage implements OnInit {
   private readonly api = inject(ApiService);

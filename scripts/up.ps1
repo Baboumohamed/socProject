@@ -8,6 +8,10 @@ if (-not (Test-Path ".env")) {
 }
 
 docker compose up --build -d @args
+if ($LASTEXITCODE -ne 0) {
+  Write-Error "docker compose up failed with exit code $LASTEXITCODE"
+  exit $LASTEXITCODE
+}
 
 $GatewayPort = "8080"
 $FrontendPort = "3000"

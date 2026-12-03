@@ -14,68 +14,163 @@ import { LoadingComponent } from '../../shared/components/loading/loading.compon
   standalone: true,
   imports: [DecimalPipe, ReactiveFormsModule, LoadingComponent],
   template: `
-    <div class="page-container">
-      <p class="eyebrow">Book an inspection</p>
-      <h2>Schedule with a verified garage.</h2>
+    <div class="page-container book-wrap">
+      <div>
+        <p class="eyebrow">Book an Inspection</p>
+        <h1>Pick a package, garage, and time.</h1>
+        <p class="muted">A certified mechanic will inspect the car and send you a clear report.</p>
+      </div>
 
       @if (auth.role() !== 'BUYER') {
-        <div class="empty-state" style="margin-top:20px">
-          Only Buyer accounts can submit inspection bookings (current role: {{ auth.role() }}).
+        <div class="empty-state">
+          Please sign in with a Buyer account to book a car inspection.
         </div>
       } @else if (loading()) {
-        <app-loading label="Loading car summary, packages, and verified garages…" />
+        <app-loading label="Loading packages, garages, and available times…" />
       } @else {
         @if (listingDetail(); as car) {
-          <div class="card row-between" style="margin:16px 0;max-width:740px">
+          <div class="card row-between car-banner">
             <div>
-              <strong>{{ car.title }}</strong>
-              <div class="muted">{{ car.city }} · {{ car.mileage | number:'1.0-0' }} km · {{ car.fuelType }}</div>
+              <span class="muted">Selected vehicle</span>
+              <strong style="display:block;font-size:17px">{{ car.title }}</strong>
+              <span class="muted">{{ car.city }} · {{ car.mileage | number:'1.0-0' }} km · {{ car.fuelType }}</span>
             </div>
-            <strong>{{ car.askingPrice | number:'1.0-0' }} {{ car.currency }}</strong>
+            <div class="banner-price">{{ car.askingPrice | number:'1.0-0' }} {{ car.currency }}</div>
           </div>
         }
 
-        <form [formGroup]="form" (ngSubmit)="submit()" class="card form-grid" style="margin-top:16px;max-width:740px">
-          <label class="field">Inspection Package
-            <select formControlName="packageId" (change)="loadSlots()">
+        <form [formGroup]="form" (ngSubmit)="submit()" class="stack">
+          <div class="card stack">
+            <h3>1. Choose an inspection package</h3>
+            <div class="choice-grid">
               @for (p of packages(); track p.id) {
-                <option [value]="p.id">{{ p.name }} — {{ p.price }} ({{ p.estimatedMinutes }} min)</option>
+                <button
+                  type="button"
+                  class="choice-card"
+                  [class.selected]="form.controls.packageId.value === p.id"
+                  (click)="selectPackage(p.id)"
+                >
+                  <div class="row-between">
+                    <strong>{{ p.name }}</strong>
+                    <span class="choice-price">{{ p.price }} TND</span>
+                  </div>
+                  <p class="muted">{{ p.description }}</p>
+                  <small class="muted">Takes about {{ p.estimatedMinutes }} min</small>
+                </button>
               }
-            </select>
-          </label>
+            </div>
+          </div>
 
-          <label class="field">Verified Garage
-            <select formControlName="garageId" (change)="loadSlots()">
+          <div class="card stack">
+            <h3>2. Choose a verified garage</h3>
+            <div class="choice-grid">
               @for (g of garages(); track g.id) {
-                <option [value]="g.id">{{ g.name }} ({{ g.distanceKm.toFixed(1) }} km)</option>
+                <button
+                  type="button"
+                  class="choice-card"
+                  [class.selected]="form.controls.garageId.value === g.id"
+                  (click)="selectGarage(g.id)"
+                >
+                  <div class="row-between">
+                    <strong>{{ g.name }}</strong>
+                    <span class="choice-meta">{{ g.distanceKm.toFixed(1) }} km</span>
+                  </div>
+                  <small class="muted">{{ g.address }}</small>
+                  @if (g.reviewCount) {
+                    <small class="muted">★ {{ (g.averageRating ?? 0).toFixed(1) }} ({{ g.reviewCount }} reviews)</small>
+                  }
+                </button>
               }
-            </select>
-          </label>
+            </div>
+          </div>
 
-          <label class="field">Inspection Date
-            <input type="date" formControlName="date" (change)="loadSlots()">
-          </label>
+          <div class="card stack">
+            <h3>3. Pick a date and time</h3>
+            <div class="date-row">
+              <label class="field">Preferred date
+                <input type="date" formControlName="date" (change)="loadSlots()">
+              </label>
+            </div>
 
-          <label class="field">Available Time Slot
-            <select formControlName="slotStart">
+            <div>
+              <span class="field-label">Available times</span>
               @if (!openSlots().length) {
-                <option value="">No open slots on selected date</option>
+                <p class="muted" style="margin-top:8px">No open time slots on this date. Try picking another day.</p>
+              } @else {
+                <div class="slot-pills">
+                  @for (s of openSlots(); track s.start) {
+                    <button
+                      type="button"
+                      class="slot-pill"
+                      [class.selected]="form.controls.slotStart.value === s.start"
+                      (click)="form.patchValue({ slotStart: s.start })"
+                    >
+                      {{ s.start.slice(11, 16) }} – {{ s.end.slice(11, 16) }}
+                    </button>
+                  }
+                </div>
               }
-              @for (s of openSlots(); track s.start) {
-                <option [value]="s.start">{{ s.start.slice(11, 16) }} – {{ s.end.slice(11, 16) }} UTC</option>
-              }
-            </select>
-          </label>
+            </div>
+          </div>
 
-          <div class="full-width">
+          <div class="row-between">
+            <span class="muted">You can track progress live in your account after booking.</span>
             <button class="primary-button" type="submit" [disabled]="form.invalid || submitting()">
-              {{ submitting() ? 'Booking…' : 'Confirm inspection booking →' }}
+              {{ submitting() ? 'Booking…' : 'Confirm inspection booking' }}
             </button>
           </div>
         </form>
       }
     </div>
   `,
+  styles: [`
+    .book-wrap { max-width: 840px; display: grid; gap: 20px; }
+    .book-wrap h1 { font-size: clamp(26px, 3.8vw, 38px); margin: 0 0 6px; }
+    .car-banner { background: var(--surface); }
+    .banner-price { font-size: 20px; font-weight: 700; }
+
+    .choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+    .choice-card {
+      text-align: left;
+      padding: 16px;
+      border-radius: 16px;
+      border: 1.5px solid var(--line-strong);
+      background: var(--paper);
+      color: var(--ink);
+      font: inherit;
+      display: grid;
+      gap: 6px;
+      cursor: pointer;
+      transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+    }
+    .choice-card p { margin: 0; font-size: 13px; }
+    .choice-card:hover { border-color: var(--accent); }
+    .choice-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .choice-price { font-weight: 700; color: var(--accent); font-size: 14px; }
+    .choice-meta { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+
+    .date-row { max-width: 260px; }
+    .field-label { font-size: 13px; font-weight: 500; color: var(--ink); display: block; margin-bottom: 10px; }
+    .slot-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .slot-pill {
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--paper);
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .slot-pill:hover { border-color: var(--accent); }
+    .slot-pill.selected { background: var(--accent); color: var(--accent-foreground); border-color: var(--accent); }
+  `],
 })
 export class BookPage implements OnInit {
   private readonly api = inject(ApiService);
@@ -133,8 +228,18 @@ export class BookPage implements OnInit {
         },
       });
     } else {
-      this.loadPackagesAndGarages(36.8, 10.18);
+      this.loadPackagesAndGarages(36.8065, 10.1815);
     }
+  }
+
+  selectPackage(id: number): void {
+    this.form.patchValue({ packageId: id });
+    this.loadSlots();
+  }
+
+  selectGarage(id: number): void {
+    this.form.patchValue({ garageId: id });
+    this.loadSlots();
   }
 
   private loadPackagesAndGarages(lat: number, lon: number): void {

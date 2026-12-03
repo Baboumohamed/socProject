@@ -11,40 +11,104 @@ import { ToastService } from '../../core/services/toast.service';
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
   template: `
-    <div class="page-container">
-      <div class="card" style="max-width:460px;margin:24px auto">
-        <p class="eyebrow">Join AutoInspect</p>
-        <h2>Create your account</h2>
+    <div class="page-container auth-wrap">
+      <div class="card auth-card">
+        <div class="auth-head">
+          <p class="eyebrow">Create Account</p>
+          <h1>Get started with AutoInspect</h1>
+          <p class="muted">Free to join. Pick how you plan to use AutoInspect today.</p>
+        </div>
+
         @if (sellerNotice()) {
-          <p class="notice">An account is required to publish a listing.</p>
+          <p class="notice">Create a free Seller account to publish your car and photos.</p>
         }
-        <form [formGroup]="form" (ngSubmit)="submit()" class="form-stack" style="margin-top:16px">
-          <label class="field">Full name<input formControlName="fullName" placeholder="Your display name"></label>
-          <label class="field">Phone<input formControlName="phone" placeholder="+216 ..."></label>
-          <label class="field">Email
-            <input formControlName="email" type="email" autocomplete="email">
+
+        <form [formGroup]="form" (ngSubmit)="submit()" class="form-stack">
+          <div class="role-grid" role="group" aria-label="Account type">
+            <button
+              type="button"
+              class="role-card"
+              [class.selected]="form.controls.role.value === 'BUYER'"
+              (click)="form.patchValue({ role: 'BUYER' })"
+            >
+              <strong>I want to buy</strong>
+              <span>Browse cars &amp; book checks</span>
+            </button>
+            <button
+              type="button"
+              class="role-card"
+              [class.selected]="form.controls.role.value === 'SELLER'"
+              (click)="form.patchValue({ role: 'SELLER' })"
+            >
+              <strong>I want to sell</strong>
+              <span>List a car &amp; upload photos</span>
+            </button>
+          </div>
+
+          <label class="field">Your name
+            <input formControlName="fullName" placeholder="e.g. Amine Ben Salah">
           </label>
-          <label class="field">Password (min 12 chars)
-            <input formControlName="password" type="password" autocomplete="new-password">
+          <label class="field">Phone number
+            <input formControlName="phone" placeholder="+216 XX XXX XXX">
           </label>
-          <label class="field">Account type
-            <select formControlName="role">
-              <option value="BUYER">Buyer — Request inspections &amp; buy cars</option>
-              <option value="SELLER">Seller — Publish &amp; manage car listings</option>
-            </select>
+          <label class="field">Email address *
+            <input formControlName="email" type="email" autocomplete="email" placeholder="you@example.com">
           </label>
-          <button class="primary-button" type="submit" [disabled]="form.invalid || submitting()">
-            {{ submitting() ? 'Creating account…' : 'Create account →' }}
+          <label class="field">Create a password *
+            <input formControlName="password" type="password" autocomplete="new-password" placeholder="At least 12 characters">
+            <span class="field-hint">Use at least 12 characters for account safety.</span>
+          </label>
+
+          <button class="primary-button full-btn" type="submit" [disabled]="form.invalid || submitting()">
+            {{ submitting() ? 'Creating account…' : 'Create account' }}
           </button>
-          <a class="text-button" [routerLink]="['/login']" [queryParams]="{ returnUrl: returnUrl() }">
-            Already have an account? Sign in
-          </a>
         </form>
+
+        <div class="auth-foot">
+          <span class="muted">Already have an account?</span>
+          <a class="text-button" [routerLink]="['/login']" [queryParams]="{ returnUrl: returnUrl() }">Sign in ›</a>
+        </div>
       </div>
     </div>
   `,
   styles: [`
-    .notice { margin: 8px 0 0; padding: 10px 12px; border-radius: 8px; background: #edf2e4; color: #3d5618; font-size: 12px; font-weight: 600; }
+    .auth-wrap { display: grid; place-items: center; min-height: calc(100vh - 180px); }
+    .auth-card { width: min(480px, 100%); padding: 32px; display: grid; gap: 20px; }
+    .auth-head h1 { margin: 0 0 6px; font-size: 26px; }
+    .auth-head p:last-child { margin: 0; }
+    .notice {
+      margin: 0;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .role-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .role-card {
+      text-align: left;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1.5px solid var(--line-strong);
+      background: var(--paper);
+      color: var(--ink);
+      font: inherit;
+      display: grid;
+      gap: 3px;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .role-card strong { font-size: 14px; }
+    .role-card span { font-size: 12px; color: var(--muted); }
+    .role-card:hover { border-color: var(--accent); }
+    .role-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .full-btn { width: 100%; margin-top: 4px; }
+    .auth-foot { display: flex; align-items: center; justify-content: center; gap: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
   `],
 })
 export class RegisterPage implements OnInit {
@@ -86,7 +150,7 @@ export class RegisterPage implements OnInit {
     this.auth.register(val).pipe(switchMap(() => this.auth.login(val.email, val.password))).subscribe({
       next: () => {
         this.submitting.set(false);
-        this.toast.success('Account created!');
+        this.toast.success('Your account is ready!');
         void this.router.navigateByUrl(this.returnUrl());
       },
       error: () => this.submitting.set(false),

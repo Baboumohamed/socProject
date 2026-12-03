@@ -6,101 +6,153 @@ import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LoadingComponent } from '../../shared/components/loading/loading.component';
-import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 
 @Component({
   selector: 'app-listing-detail-page',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, RouterLink, LoadingComponent, StatusBadgeComponent],
+  imports: [DatePipe, DecimalPipe, RouterLink, LoadingComponent],
   template: `
     <div class="page-container">
-      <a class="text-button" routerLink="/">← Back to marketplace</a>
+      <a class="back-link" routerLink="/">‹ Back to all cars</a>
 
       @if (loading()) {
-        <app-loading label="Loading vehicle details…" />
+        <app-loading label="Loading car details…" />
       } @else if (!detail()) {
-        <div class="empty-state" style="margin-top:16px">Listing not found or no longer available.</div>
+        <div class="empty-state" style="margin-top:20px">
+          This car is no longer listed or could not be found.
+        </div>
       } @else {
         @if (detail(); as car) {
-          <div class="detail-grid" style="margin-top:16px">
+          <div class="detail-grid">
             <div class="stack">
-              <div class="main-photo card">
+              <div class="main-photo">
                 @if (activeImage()) {
                   <img [src]="activeImage()" [alt]="car.title" />
                 } @else {
                   <div class="placeholder">No photos uploaded</div>
                 }
               </div>
+
               @if (car.images.length > 1) {
                 <div class="thumbs">
                   @for (img of car.images; track img.id) {
-                    <button type="button" class="thumb-btn" [class.active]="activeImage() === img.url" (click)="activeImage.set(img.url)">
-                      <img [src]="img.url" [alt]="car.title + ' thumbnail'" loading="lazy" />
+                    <button
+                      type="button"
+                      class="thumb-btn"
+                      [class.active]="activeImage() === img.url"
+                      (click)="activeImage.set(img.url)"
+                      aria-label="View photo"
+                    >
+                      <img [src]="img.url" [alt]="car.title + ' photo'" loading="lazy" />
                     </button>
                   }
                 </div>
               }
 
               <div class="card stack">
-                <h3>Description</h3>
-                <p style="margin:0;line-height:1.6">{{ car.description }}</p>
+                <h3>About this car</h3>
+                <p class="description">{{ car.description }}</p>
+                @if (car.conditionNotes) {
+                  <div class="notes-box">
+                    <strong>Seller's maintenance notes</strong>
+                    <p>{{ car.conditionNotes }}</p>
+                  </div>
+                }
               </div>
             </div>
 
             <div class="stack">
-              <div class="card stack">
-                <div class="row-between">
-                  <app-status-badge [status]="car.accidentFree ? 'No accident' : 'Accidented'" />
-                  @if (car.inspectedByAutoInspect && car.latestReportTicketId) {
-                    <a class="inspected-badge" [routerLink]="['/report', car.latestReportTicketId]">✓ Inspected by AutoInspect</a>
-                  }
-                </div>
-                <h1 style="margin:0;font-size:26px">{{ car.title }}</h1>
-                <div class="price">{{ car.askingPrice | number:'1.0-0' }} {{ car.currency }}</div>
-                <div class="muted">{{ car.city }} · Listed {{ car.createdAt | date:'mediumDate' }}</div>
+              <div class="card stack summary-card">
+                @if (car.inspectedByAutoInspect && car.latestReportTicketId) {
+                  <a class="inspected-badge" [routerLink]="['/report', car.latestReportTicketId]">
+                    ✓ Checked by an AutoInspect mechanic — View report ›
+                  </a>
+                }
 
-                <div class="row-actions" style="margin-top:8px">
-                  @if (car.contactPhone) {
-                    <a class="secondary-button" [href]="'tel:' + car.contactPhone">Call seller ({{ car.contactPhone }})</a>
-                  }
-                  <button class="primary-button" type="button" (click)="requestInspection(car)">
-                    Request a garage inspection →
-                  </button>
+                <div>
+                  <h1>{{ car.title }}</h1>
+                  <div class="muted">{{ car.city }} · Listed {{ car.createdAt | date:'mediumDate' }}</div>
                 </div>
+
+                <div class="price">{{ car.askingPrice | number:'1.0-0' }} <span>{{ car.currency }}</span></div>
+
+                <div class="cta-stack">
+                  <button class="primary-button full-btn" type="button" (click)="requestInspection(car)">
+                    Book a Mechanic Inspection
+                  </button>
+                  <p class="cta-hint">
+                    Have a certified local garage inspect this car before you agree on a price.
+                  </p>
+                  @if (car.contactPhone) {
+                    <a class="secondary-button full-btn" [href]="'tel:' + car.contactPhone">
+                      Call seller ({{ car.contactPhone }})
+                    </a>
+                  }
+                </div>
+              </div>
+
+              <div class="card stack">
+                <h3>Key Facts</h3>
+                <div class="spec-grid">
+                  <div class="spec-tile">
+                    <span class="spec-label">Brand &amp; Model</span>
+                    <strong>{{ car.make }} {{ car.model }}</strong>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="spec-label">Year</span>
+                    <strong>{{ car.year }}</strong>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="spec-label">Distance Driven</span>
+                    <strong>{{ car.mileage | number:'1.0-0' }} km</strong>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="spec-label">Fuel</span>
+                    <strong>{{ car.fuelType }}</strong>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="spec-label">Gearbox</span>
+                    <strong>{{ car.transmission }}</strong>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="spec-label">Color</span>
+                    <strong>{{ car.color || 'Not specified' }}</strong>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="spec-label">Previous Owners</span>
+                    <strong>{{ car.ownersCount }}</strong>
+                  </div>
+                  <div class="spec-tile">
+                    <span class="spec-label">City</span>
+                    <strong>{{ car.city }}</strong>
+                  </div>
+                </div>
+                @if (car.vin) {
+                  <div class="vin-line">
+                    <span class="muted">Vehicle ID (VIN):</span>
+                    <code>{{ car.vin }}</code>
+                  </div>
+                }
               </div>
 
               <div class="card stack">
                 <h3>Seller Contact</h3>
-                <p class="muted" style="margin:0">Contact the seller directly to arrange a visit.</p>
-                <div><strong>Name:</strong> {{ car.sellerName }}</div>
-                @if (car.contactPhone) {
-                  <div><strong>Phone:</strong> <a class="text-button" [href]="'tel:' + car.contactPhone">{{ car.contactPhone }}</a></div>
-                }
-                @if (car.contactEmail) {
-                  <div><strong>Email:</strong> <a class="text-button" [href]="'mailto:' + car.contactEmail">{{ car.contactEmail }}</a></div>
-                }
-              </div>
-
-              <div class="card">
-                <h3 style="margin-bottom:12px">Vehicle Characteristics</h3>
-                <dl class="specs">
-                  <dt>Make / Model</dt><dd>{{ car.make }} {{ car.model }}</dd>
-                  <dt>Year</dt><dd>{{ car.year }}</dd>
-                  <dt>Mileage</dt><dd>{{ car.mileage | number:'1.0-0' }} km</dd>
-                  <dt>Fuel</dt><dd>{{ car.fuelType }}</dd>
-                  <dt>Transmission</dt><dd>{{ car.transmission }}</dd>
-                  <dt>Color</dt><dd>{{ car.color || 'Not specified' }}</dd>
-                  <dt>Owners</dt><dd>{{ car.ownersCount }}</dd>
-                  <dt>Accident history</dt>
-                  <dd>{{ car.accidentFree ? 'No' : 'Yes' }}{{ car.accidentDescription ? ' — ' + car.accidentDescription : '' }}</dd>
-                  @if (car.conditionNotes) {
-                    <dt>Condition notes</dt><dd>{{ car.conditionNotes }}</dd>
+                <p class="muted" style="margin:0">Reach out directly to see the car in person.</p>
+                <div class="contact-list">
+                  <div><span class="muted">Seller:</span> <strong>{{ car.sellerName }}</strong></div>
+                  @if (car.contactPhone) {
+                    <div>
+                      <span class="muted">Phone:</span>
+                      <a class="text-button" [href]="'tel:' + car.contactPhone">{{ car.contactPhone }}</a>
+                    </div>
                   }
-                  @if (car.vin) {
-                    <dt>VIN</dt><dd>{{ car.vin }}</dd>
+                  @if (car.contactEmail) {
+                    <div>
+                      <span class="muted">Email:</span>
+                      <a class="text-button" [href]="'mailto:' + car.contactEmail">{{ car.contactEmail }}</a>
+                    </div>
                   }
-                  <dt>City</dt><dd>{{ car.city }}</dd>
-                </dl>
+                </div>
               </div>
             </div>
           </div>
@@ -109,20 +161,115 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge/statu
     </div>
   `,
   styles: [`
-    .detail-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 22px; align-items: start; }
-    .main-photo { padding: 0; overflow: hidden; aspect-ratio: 16/10; }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 18px;
+    }
+    .back-link:hover { text-decoration: underline; }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .main-photo {
+      border-radius: 22px;
+      overflow: hidden;
+      aspect-ratio: 16 / 10;
+      background: var(--surface-subtle);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-sm);
+    }
     .main-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .placeholder { width: 100%; height: 100%; display: grid; place-items: center; color: var(--muted); }
-    .thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
-    .thumb-btn { padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; width: 78px; height: 54px; cursor: pointer; background: var(--surface); }
+
+    .thumbs { display: flex; gap: 10px; flex-wrap: wrap; }
+    .thumb-btn {
+      padding: 0;
+      border: 2px solid transparent;
+      border-radius: 12px;
+      overflow: hidden;
+      width: 84px;
+      height: 58px;
+      cursor: pointer;
+      background: var(--surface);
+      transition: border-color .15s ease, transform .15s ease;
+    }
+    .thumb-btn:hover { transform: translateY(-1px); }
     .thumb-btn.active { border-color: var(--accent); }
     .thumb-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .price { font-size: 24px; font-weight: 800; }
-    .inspected-badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #e9f5d8; color: #365314; }
-    .specs { display: grid; grid-template-columns: 140px 1fr; gap: 8px 12px; margin: 0; font-size: 12px; }
-    dt { color: var(--muted); font-weight: 600; }
-    dd { margin: 0; }
-    @media (max-width: 820px) { .detail-grid { grid-template-columns: 1fr; } }
+
+    .description { margin: 0; line-height: 1.65; font-size: 15px; color: var(--ink); }
+    .notes-box {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      display: grid;
+      gap: 4px;
+    }
+    .notes-box strong { font-size: 13px; }
+    .notes-box p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+    .summary-card h1 { margin: 0 0 4px; font-size: 26px; line-height: 1.2; }
+    .price {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+    .price span { font-size: 16px; font-weight: 500; color: var(--muted); }
+
+    .inspected-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .cta-stack { display: grid; gap: 10px; }
+    .full-btn { width: 100%; }
+    .cta-hint { margin: 0; font-size: 12.5px; color: var(--muted); text-align: center; }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .spec-tile {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--paper);
+      display: grid;
+      gap: 3px;
+    }
+    .spec-label { font-size: 12px; color: var(--muted); }
+    .spec-tile strong { font-size: 14px; font-weight: 600; }
+
+    .vin-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      padding-top: 4px;
+    }
+    .vin-line code { font-family: ui-monospace, SFMono-Regular, monospace; color: var(--ink); }
+
+    .contact-list { display: grid; gap: 8px; font-size: 14px; }
+
+    @media (max-width: 860px) {
+      .detail-grid { grid-template-columns: 1fr; }
+    }
   `],
 })
 export class ListingDetailPage implements OnInit {
@@ -150,7 +297,7 @@ export class ListingDetailPage implements OnInit {
 
   requestInspection(car: PublicListingDetail): void {
     if (!this.auth.isAuthenticated()) {
-      this.toast.info('Create an account or sign in to request an inspection');
+      this.toast.info('Sign in or create a free Buyer account to book an inspection.');
       void this.router.navigate(['/login'], { queryParams: { returnUrl: `/book?listingId=${car.id}` } });
       return;
     }
@@ -158,7 +305,6 @@ export class ListingDetailPage implements OnInit {
       void this.router.navigate(['/book'], { queryParams: { listingId: car.id } });
       return;
     }
-    this.toast.error('Only Buyer accounts can book an inspection (sellers cannot inspect their own car).');
+    this.toast.error('Please use a Buyer account to book an inspection.');
   }
 }
-

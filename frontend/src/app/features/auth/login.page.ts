@@ -9,31 +9,47 @@ import { ToastService } from '../../core/services/toast.service';
   standalone: true,
   imports: [ReactiveFormsModule, RouterLink],
   template: `
-    <div class="page-container">
-      <div class="card" style="max-width:440px;margin:24px auto">
-        <p class="eyebrow">Account access</p>
-        <h2>Sign in to AutoInspect</h2>
-        <form [formGroup]="form" (ngSubmit)="submit()" class="form-stack" style="margin-top:16px">
-          <label class="field">Email
-            <input formControlName="email" type="email" autocomplete="email">
+    <div class="page-container auth-wrap">
+      <div class="card auth-card">
+        <div class="auth-head">
+          <p class="eyebrow">Welcome back</p>
+          <h1>Sign in to AutoInspect</h1>
+          <p class="muted">Access your bookings, listings, and inspection reports.</p>
+        </div>
+
+        <form [formGroup]="form" (ngSubmit)="submit()" class="form-stack">
+          <label class="field">Email address
+            <input formControlName="email" type="email" autocomplete="email" placeholder="you@example.com">
             @if (form.controls.email.touched && form.controls.email.invalid) {
-              <span class="field-error">Valid email is required.</span>
+              <span class="field-error">Please enter a valid email address.</span>
             }
           </label>
           <label class="field">Password
-            <input formControlName="password" type="password" autocomplete="current-password">
+            <input formControlName="password" type="password" autocomplete="current-password" placeholder="••••••••••••">
             @if (form.controls.password.touched && form.controls.password.invalid) {
-              <span class="field-error">Password is required (min 12 chars).</span>
+              <span class="field-error">Please enter your password (at least 12 characters).</span>
             }
           </label>
-          <button class="primary-button" type="submit" [disabled]="form.invalid || submitting()">
-            {{ submitting() ? 'Signing in…' : 'Sign in →' }}
+          <button class="primary-button full-btn" type="submit" [disabled]="form.invalid || submitting()">
+            {{ submitting() ? 'Signing in…' : 'Sign in' }}
           </button>
-          <a class="text-button" routerLink="/register">New here? Create an account</a>
         </form>
+
+        <div class="auth-foot">
+          <span class="muted">New to AutoInspect?</span>
+          <a class="text-button" routerLink="/register">Create a free account ›</a>
+        </div>
       </div>
     </div>
   `,
+  styles: [`
+    .auth-wrap { display: grid; place-items: center; min-height: calc(100vh - 200px); }
+    .auth-card { width: min(440px, 100%); padding: 32px; display: grid; gap: 22px; }
+    .auth-head h1 { margin: 0 0 6px; font-size: 26px; }
+    .auth-head p:last-child { margin: 0; }
+    .full-btn { width: 100%; margin-top: 4px; }
+    .auth-foot { display: flex; align-items: center; justify-content: center; gap: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
+  `],
 })
 export class LoginPage {
   private readonly auth = inject(AuthService);
@@ -55,7 +71,7 @@ export class LoginPage {
     this.auth.login(email, password).subscribe({
       next: () => {
         this.submitting.set(false);
-        this.toast.success('Signed in.');
+        this.toast.success('Welcome back!');
         const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/dashboard';
         void this.router.navigateByUrl(returnUrl);
       },
@@ -63,4 +79,3 @@ export class LoginPage {
     });
   }
 }
-

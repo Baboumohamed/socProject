@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { ThemeService } from '../../../core/services/theme.service';
@@ -11,40 +11,210 @@ import { NotificationBellComponent } from '../notification-bell/notification-bel
   imports: [RouterLink, RouterLinkActive, NotificationBellComponent],
   template: `
     <header class="topbar">
-      <a class="brand" routerLink="/">
-        <span class="brand-mark">A</span>
-        <span>autoinspect</span>
-      </a>
-      <nav aria-label="Main navigation">
-        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Cars</a>
-        <a routerLink="/garages" routerLinkActive="active">Verified garages</a>
-        <a routerLink="/how-it-works" routerLinkActive="active">How it works</a>
-      </nav>
-      <div class="actions">
-        <button class="secondary-button" type="button" (click)="goSell()">Sell your car</button>
-        <button class="icon-btn" type="button" (click)="theme.toggle()" title="Toggle theme" aria-label="Toggle theme">
-          {{ theme.theme() === 'dark' ? '☀' : '◐' }}
-        </button>
-        @if (auth.isAuthenticated()) {
-          <app-notification-bell />
-          <a class="text-button" routerLink="/dashboard">Dashboard</a>
-          <button class="secondary-button" type="button" (click)="auth.logout()">Logout</button>
-        } @else {
-          <a class="text-button" routerLink="/login">Sign in</a>
-          <a class="primary-button" routerLink="/register">Get started</a>
-        }
+      <div class="topbar-inner">
+        <a class="brand" routerLink="/" (click)="menuOpen.set(false)">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L4 6v6c0 5 3.4 9.4 8 10.6 4.6-1.2 8-5.6 8-10.6V6l-8-4z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+          </span>
+          <span>AutoInspect</span>
+        </a>
+
+        <nav class="desktop-nav" aria-label="Main navigation">
+          <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Browse Cars</a>
+          <a routerLink="/garages" routerLinkActive="active">Find a Garage</a>
+          <a routerLink="/how-it-works" routerLinkActive="active">How It Works</a>
+        </nav>
+
+        <div class="actions">
+          <button class="sell-pill" type="button" (click)="goSell()">Sell a Car</button>
+          <button class="icon-btn" type="button" (click)="theme.toggle()" title="Switch light or dark mode" aria-label="Toggle theme">
+            @if (theme.theme() === 'dark') {
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+              </svg>
+            } @else {
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+              </svg>
+            }
+          </button>
+
+          @if (auth.isAuthenticated()) {
+            <app-notification-bell />
+            <a class="nav-pill" routerLink="/dashboard">My Account</a>
+            <button class="text-button desktop-only" type="button" (click)="auth.logout()">Sign out</button>
+          } @else {
+            <a class="text-button desktop-only" routerLink="/login">Sign in</a>
+            <a class="primary-button nav-cta" routerLink="/register">Get started</a>
+          }
+
+          <button class="icon-btn mobile-toggle" type="button" (click)="menuOpen.set(!menuOpen())" aria-label="Toggle menu">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              @if (menuOpen()) {
+                <path d="M18 6L6 18M6 6l12 12"/>
+              } @else {
+                <path d="M4 7h16M4 12h16M4 17h16"/>
+              }
+            </svg>
+          </button>
+        </div>
       </div>
+
+      @if (menuOpen()) {
+        <div class="mobile-drawer">
+          <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="menuOpen.set(false)">Browse Cars</a>
+          <a routerLink="/garages" routerLinkActive="active" (click)="menuOpen.set(false)">Find a Garage</a>
+          <a routerLink="/how-it-works" routerLinkActive="active" (click)="menuOpen.set(false)">How It Works</a>
+          <button class="drawer-btn" type="button" (click)="goSell(); menuOpen.set(false)">Sell a Car</button>
+          @if (auth.isAuthenticated()) {
+            <a routerLink="/dashboard" (click)="menuOpen.set(false)">My Account</a>
+            <button class="drawer-btn danger" type="button" (click)="auth.logout(); menuOpen.set(false)">Sign out</button>
+          } @else {
+            <a routerLink="/login" (click)="menuOpen.set(false)">Sign in</a>
+          }
+        </div>
+      }
     </header>
   `,
   styles: [`
-    .topbar { height: 74px; padding: 0 5%; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); background: var(--surface-soft); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 400; }
-    .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; letter-spacing: -.4px; }
-    .brand-mark { display: grid; width: 27px; height: 27px; place-items: center; background: var(--ink); color: var(--lime); border-radius: 9px; font-size: 15px; }
-    nav { display: flex; gap: 26px; font-size: 12px; color: var(--muted); font-weight: 500; }
-    nav a.active, nav a:hover { color: var(--accent); font-weight: 600; }
-    .actions { display: flex; align-items: center; gap: 10px; }
-    .icon-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); cursor: pointer; }
-    @media (max-width: 820px) { nav { display: none; } }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 400;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-soft);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+    }
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      height: 64px;
+      padding: 0 clamp(20px, 4.5vw, 68px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+    .brand-mark {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      background: var(--surface-subtle);
+      color: var(--ink);
+      border-radius: 10px;
+    }
+    .desktop-nav {
+      display: flex;
+      align-items: center;
+      gap: 34px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .desktop-nav a {
+      position: relative;
+      padding: 12px 0;
+      transition: color .18s ease;
+    }
+    .desktop-nav a:hover,
+    .desktop-nav a.active {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .desktop-nav a.active::after {
+      position: absolute;
+      right: 0;
+      bottom: 4px;
+      left: 0;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--accent);
+      content: "";
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sell-pill, .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .15s ease;
+    }
+    .sell-pill:hover, .nav-pill:hover { background: var(--surface-subtle); }
+    .nav-cta {
+      min-height: 40px;
+      padding: 0 19px;
+      background: var(--accent);
+      box-shadow: none;
+      color: var(--accent-foreground);
+      font-size: 13px;
+    }
+    .nav-cta:hover:not(:disabled) { background: var(--accent-hover); }
+    .icon-btn {
+      display: inline-grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background .15s ease;
+    }
+    .icon-btn:hover { background: var(--surface-subtle); }
+    .mobile-toggle { display: none; }
+    .mobile-drawer {
+      display: grid;
+      gap: 4px;
+      padding: 12px 24px 18px;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .mobile-drawer a, .drawer-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .mobile-drawer a.active, .mobile-drawer a:hover, .drawer-btn:hover { background: var(--surface-subtle); }
+    .drawer-btn.danger { color: var(--danger); }
+
+    @media (max-width: 860px) {
+      .desktop-nav, .sell-pill, .desktop-only { display: none; }
+      .mobile-toggle { display: inline-grid; }
+    }
   `],
 })
 export class NavbarComponent {
@@ -52,6 +222,7 @@ export class NavbarComponent {
   readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  readonly menuOpen = signal(false);
 
   goSell(): void {
     if (!this.auth.isAuthenticated()) {
@@ -62,6 +233,6 @@ export class NavbarComponent {
       void this.router.navigateByUrl('/sell');
       return;
     }
-    this.toast.error('A Seller account is required to publish a listing.');
+    this.toast.error('Please sign in with a Seller account to post a car for sale.');
   }
 }

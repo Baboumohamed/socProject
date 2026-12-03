@@ -3,10 +3,10 @@ WORKDIR /workspace/grpc-service
 ENV MAVEN_OPTS="-Xmx384m"
 COPY proto /workspace/proto
 COPY grpc-service/pom.xml .
-RUN --mount=type=cache,id=m2-repo,target=/root/.m2 \
+RUN --mount=type=cache,id=m2-repo,target=/root/.m2,sharing=locked \
     mvn -B -Daether.transport.http.reuseConnections=false -Daether.connector.connectTimeout=15000 -Daether.connector.requestTimeout=30000 dependency:go-offline
 COPY grpc-service/src src
-RUN --mount=type=cache,id=m2-repo,target=/root/.m2 \
+RUN --mount=type=cache,id=m2-repo,target=/root/.m2,sharing=locked \
     mvn -B -DskipTests -Daether.transport.http.reuseConnections=false -Daether.connector.connectTimeout=15000 -Daether.connector.requestTimeout=30000 package
 
 FROM eclipse-temurin:21-jre-alpine

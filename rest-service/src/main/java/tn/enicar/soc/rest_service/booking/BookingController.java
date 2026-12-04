@@ -35,7 +35,7 @@ public class BookingController {
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
-	@PreAuthorize("hasRole('BUYER')")
+	@PreAuthorize("hasAnyRole('BUYER', 'SELLER')")
 	public BookingResponse create(@AuthenticationPrincipal UserAccount buyer,
 			@Valid @RequestBody BookingRequest request) {
 		return bookings.create(buyer, request.vehicleId(), request.listingId(), request.packageId(),
@@ -43,7 +43,7 @@ public class BookingController {
 	}
 
 	@GetMapping
-	@PreAuthorize("hasRole('BUYER')")
+	@PreAuthorize("hasAnyRole('BUYER', 'SELLER')")
 	public List<BookingResponse> list(@AuthenticationPrincipal UserAccount buyer) {
 		return bookings.listFor(buyer);
 	}
@@ -56,7 +56,7 @@ public class BookingController {
 	}
 
 	@PostMapping("/{id}/cancel")
-	@PreAuthorize("hasRole('BUYER')")
+	@PreAuthorize("hasAnyRole('BUYER', 'SELLER')")
 	public BookingResponse cancel(@AuthenticationPrincipal UserAccount buyer, @PathVariable Long id,
 			@RequestHeader(value = "If-Match", required = false) String ifMatch,
 			@RequestBody(required = false) ReasonRequest request) {
@@ -64,7 +64,7 @@ public class BookingController {
 	}
 
 	@PostMapping("/{id}/reschedule")
-	@PreAuthorize("hasAnyRole('BUYER', 'GARAGE')")
+	@PreAuthorize("hasAnyRole('BUYER', 'SELLER', 'GARAGE')")
 	public BookingResponse reschedule(@AuthenticationPrincipal UserAccount caller, @PathVariable Long id,
 			@RequestHeader(value = "If-Match", required = false) String ifMatch,
 			@Valid @RequestBody RescheduleRequest request) {

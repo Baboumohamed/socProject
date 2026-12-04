@@ -21,7 +21,7 @@ interface InspectionArea {
         </p>
         <h1>Know the truth about any used car <span>before you buy it.</span></h1>
         <p class="hiw-lead">
-          AutoInspect connects car buyers and sellers with trusted local garages across Tunisia.
+          CarPlace connects car buyers and sellers with trusted local garages across Tunisia.
           Book a hands-on mechanic check before paying, and get a plain-English report you can rely on.
         </p>
         <div class="hiw-hero-actions">

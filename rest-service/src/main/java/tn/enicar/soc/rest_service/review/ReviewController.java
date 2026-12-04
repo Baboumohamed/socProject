@@ -42,7 +42,7 @@ public class ReviewController {
 
 	@PostMapping("/bookings/{ticketId}/review")
 	@ResponseStatus(HttpStatus.CREATED)
-	@PreAuthorize("hasRole('BUYER')")
+	@PreAuthorize("hasAnyRole('BUYER', 'SELLER')")
 	@Transactional
 	public ReviewResponse create(@AuthenticationPrincipal UserAccount buyer, @PathVariable Long ticketId,
 			@Valid @RequestBody ReviewRequest request) {

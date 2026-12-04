@@ -27,7 +27,7 @@ public class OrchestrationController {
 	}
 
 	@PostMapping("/bookings")
-	@PreAuthorize("hasRole('BUYER')")
+	@PreAuthorize("hasAnyRole('BUYER', 'SELLER')")
 	public ResponseEntity<WorkflowExecution> book(
 			@AuthenticationPrincipal Jwt jwt,
 			@RequestHeader("Authorization") String authHeader,

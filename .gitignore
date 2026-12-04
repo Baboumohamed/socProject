@@ -63,3 +63,6 @@ Thumbs.db
 *.log
 *.tmp
 *.swp
+
+# Source data modules (cities list) must be tracked
+!frontend/src/app/core/data/

@@ -16,7 +16,7 @@ import tn.enicar.soc.rest_service.user.UserAccount;
 
 @RestController
 @RequestMapping("/api/seller/bookings")
-@PreAuthorize("hasRole('SELLER')")
+@PreAuthorize("hasAnyRole('BUYER', 'SELLER')")
 public class SellerBookingController {
 
 	private final BookingService bookings;

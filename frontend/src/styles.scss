@@ -34,12 +34,18 @@
   --danger: #b42318;
   --danger-foreground: #ffffff;
   --danger-soft: rgba(180, 35, 24, 0.12);
-  --shadow-sm: 0 4px 16px rgba(29, 29, 31, 0.06);
-  --shadow-md: 0 12px 32px rgba(29, 29, 31, 0.09);
-  --shadow-lg: 0 24px 56px rgba(29, 29, 31, 0.14);
+  --shadow-sm: 0 1px 2px rgba(29, 29, 31, 0.04), 0 4px 16px rgba(29, 29, 31, 0.06);
+  --shadow-md: 0 2px 4px rgba(29, 29, 31, 0.04), 0 14px 36px rgba(29, 29, 31, 0.10);
+  --shadow-lg: 0 4px 8px rgba(29, 29, 31, 0.04), 0 32px 72px rgba(29, 29, 31, 0.16);
   --radius-sm: 12px;
   --radius-md: 16px;
   --radius-lg: 20px;
+  --radius-xl: 28px;
+  --accent-2: #1f9d73;
+  --glow-2: rgba(80, 140, 255, 0.10);
+  --glass: rgba(255, 255, 255, 0.72);
+  --glass-line: rgba(255, 255, 255, 0.6);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   font-family: var(--font-ui);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -72,10 +78,15 @@
   --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.24);
   --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.34);
   --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.5);
+  --accent-2: #a4ecca;
+  --glow-2: rgba(120, 160, 255, 0.10);
+  --glass: rgba(28, 28, 30, 0.72);
+  --glass-line: rgba(255, 255, 255, 0.08);
 }
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; }
 html, body {
   margin: 0;
   min-height: 100%;
@@ -87,7 +98,8 @@ html, body {
 }
 a { color: inherit; text-decoration: none; }
 h1, h2, h3, h4, p { margin-top: 0; }
-h1, h2, h3 { letter-spacing: -0.025em; font-weight: 600; }
+h1, h2, h3 { letter-spacing: -0.03em; font-weight: 600; }
+::selection { background: var(--accent-soft); }
 
 .page-container {
   max-width: var(--content-width);
@@ -243,7 +255,18 @@ a, button, input, select, textarea, [tabindex] {
   }
 }
 
+/* Scroll reveal (see RevealDirective). Falls back to fully visible without JS. */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity .8s var(--ease) var(--reveal-delay, 0ms), transform .8s var(--ease) var(--reveal-delay, 0ms);
+  &.reveal-in { opacity: 1; transform: none; }
+}
+
+@keyframes shimmer { to { background-position: -200% 0; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; }
   *, *::before, *::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;

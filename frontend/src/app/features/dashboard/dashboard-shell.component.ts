@@ -57,8 +57,9 @@ export class DashboardShellComponent implements OnInit {
 
   readonly roleLabel = computed(() => {
     switch (this.auth.role()) {
-      case 'BUYER': return 'Buyer Account';
-      case 'SELLER': return 'Seller Account';
+      case 'BUYER':
+      case 'SELLER':
+        return 'Client Account';
       case 'GARAGE': return 'Garage Partner';
       case 'ADMIN': return 'Administrator';
       default: return 'Account';
@@ -68,17 +69,14 @@ export class DashboardShellComponent implements OnInit {
   readonly links = computed<NavLink[]>(() => {
     switch (this.auth.role()) {
       case 'BUYER':
-        return [
-          { label: 'My Inspections', path: '/dashboard/tickets' },
-          { label: 'My Vehicles', path: '/dashboard/vehicles' },
-          { label: 'Inspection Reports', path: '/dashboard/reports' },
-          { label: 'My Reviews', path: '/dashboard/reviews' },
-        ];
       case 'SELLER':
         return [
+          { label: 'My Inspections', path: '/dashboard/tickets' },
           { label: 'My Car Listings', path: '/dashboard/listings' },
           { label: 'Inspection Requests', path: '/dashboard/bookings' },
           { label: 'My Vehicles', path: '/dashboard/vehicles' },
+          { label: 'Inspection Reports', path: '/dashboard/reports' },
+          { label: 'My Reviews', path: '/dashboard/reviews' },
         ];
       case 'GARAGE':
         return [

@@ -65,7 +65,7 @@ import { LoadingComponent } from '../../shared/components/loading/loading.compon
               <div class="card stack summary-card">
                 @if (car.inspectedByAutoInspect && car.latestReportTicketId) {
                   <a class="inspected-badge" [routerLink]="['/report', car.latestReportTicketId]">
-                    ✓ Checked by an AutoInspect mechanic — View report ›
+                    ✓ Checked by a CarPlace mechanic — View report ›
                   </a>
                 }
 
@@ -297,14 +297,14 @@ export class ListingDetailPage implements OnInit {
 
   requestInspection(car: PublicListingDetail): void {
     if (!this.auth.isAuthenticated()) {
-      this.toast.info('Sign in or create a free Buyer account to book an inspection.');
+      this.toast.info('Sign in or create a free account to book an inspection.');
       void this.router.navigate(['/login'], { queryParams: { returnUrl: `/book?listingId=${car.id}` } });
       return;
     }
-    if (this.auth.role() === 'BUYER') {
+    if (this.auth.isClient()) {
       void this.router.navigate(['/book'], { queryParams: { listingId: car.id } });
       return;
     }
-    this.toast.error('Please use a Buyer account to book an inspection.');
+    this.toast.error('Please use a Client account to book an inspection.');
   }
 }

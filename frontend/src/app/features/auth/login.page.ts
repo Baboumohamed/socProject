@@ -13,7 +13,7 @@ import { ToastService } from '../../core/services/toast.service';
       <div class="card auth-card">
         <div class="auth-head">
           <p class="eyebrow">Welcome back</p>
-          <h1>Sign in to AutoInspect</h1>
+          <h1>Sign in to CarPlace</h1>
           <p class="muted">Access your bookings, listings, and inspection reports.</p>
         </div>
 
@@ -36,7 +36,7 @@ import { ToastService } from '../../core/services/toast.service';
         </form>
 
         <div class="auth-foot">
-          <span class="muted">New to AutoInspect?</span>
+          <span class="muted">New to CarPlace?</span>
           <a class="text-button" routerLink="/register">Create a free account ›</a>
         </div>
       </div>

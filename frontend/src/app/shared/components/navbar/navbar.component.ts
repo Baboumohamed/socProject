@@ -19,7 +19,7 @@ import { NotificationBellComponent } from '../notification-bell/notification-bel
               <path d="M9 12l2 2 4-4"/>
             </svg>
           </span>
-          <span>AutoInspect</span>
+          <span>CarPlace</span>
         </a>
 
         <nav class="desktop-nav" aria-label="Main navigation">
@@ -90,16 +90,16 @@ import { NotificationBellComponent } from '../notification-bell/notification-bel
       -webkit-backdrop-filter: saturate(180%) blur(20px);
     }
     .topbar-inner {
-      max-width: 1440px;
-      margin: 0 auto;
+      width: 100%;
       height: 64px;
-      padding: 0 clamp(20px, 4.5vw, 68px);
-      display: flex;
+      padding: 0 clamp(16px, 2vw, 28px);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
       align-items: center;
-      justify-content: space-between;
       gap: 16px;
     }
     .brand {
+      justify-self: start;
       display: inline-flex;
       align-items: center;
       gap: 11px;
@@ -113,39 +113,37 @@ import { NotificationBellComponent } from '../notification-bell/notification-bel
       width: 34px;
       height: 34px;
       place-items: center;
-      background: var(--surface-subtle);
-      color: var(--ink);
+      background: linear-gradient(145deg, var(--accent-2), var(--accent));
+      color: var(--accent-foreground);
       border-radius: 10px;
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent);
     }
     .desktop-nav {
       display: flex;
       align-items: center;
-      gap: 34px;
-      font-size: 13px;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      font-size: 14px;
       color: var(--muted);
       font-weight: 500;
     }
     .desktop-nav a {
       position: relative;
-      padding: 12px 0;
-      transition: color .18s ease;
+      padding: 8px 18px;
+      border-radius: 999px;
+      transition: color .2s var(--ease), background .2s var(--ease), box-shadow .2s var(--ease);
     }
-    .desktop-nav a:hover,
+    .desktop-nav a:hover { color: var(--ink); }
     .desktop-nav a.active {
+      background: var(--surface);
       color: var(--ink);
       font-weight: 600;
-    }
-    .desktop-nav a.active::after {
-      position: absolute;
-      right: 0;
-      bottom: 4px;
-      left: 0;
-      height: 2px;
-      border-radius: 2px;
-      background: var(--accent);
-      content: "";
+      box-shadow: var(--shadow-sm);
     }
     .actions {
+      justify-self: end;
       display: flex;
       align-items: center;
       gap: 12px;
@@ -160,7 +158,7 @@ import { NotificationBellComponent } from '../notification-bell/notification-bel
       border: 1px solid var(--line-strong);
       background: var(--surface);
       color: var(--ink);
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 500;
       cursor: pointer;
       transition: background .15s ease;
@@ -172,7 +170,7 @@ import { NotificationBellComponent } from '../notification-bell/notification-bel
       background: var(--accent);
       box-shadow: none;
       color: var(--accent-foreground);
-      font-size: 13px;
+      font-size: 14px;
     }
     .nav-cta:hover:not(:disabled) { background: var(--accent-hover); }
     .icon-btn {
@@ -211,7 +209,14 @@ import { NotificationBellComponent } from '../notification-bell/notification-bel
     .mobile-drawer a.active, .mobile-drawer a:hover, .drawer-btn:hover { background: var(--surface-subtle); }
     .drawer-btn.danger { color: var(--danger); }
 
+    @media (max-width: 520px) {
+      .topbar-inner { padding: 0 16px; gap: 8px; }
+      .brand { gap: 8px; font-size: 16px; }
+      .actions { gap: 8px; }
+      .nav-cta { padding: 0 14px; }
+    }
     @media (max-width: 860px) {
+      .topbar-inner { display: flex; justify-content: space-between; }
       .desktop-nav, .sell-pill, .desktop-only { display: none; }
       .mobile-toggle { display: inline-grid; }
     }
@@ -226,13 +231,13 @@ export class NavbarComponent {
 
   goSell(): void {
     if (!this.auth.isAuthenticated()) {
-      void this.router.navigate(['/register'], { queryParams: { role: 'SELLER', returnUrl: '/sell' } });
+      void this.router.navigate(['/register'], { queryParams: { returnUrl: '/sell' } });
       return;
     }
-    if (this.auth.role() === 'SELLER') {
+    if (this.auth.isClient()) {
       void this.router.navigateByUrl('/sell');
       return;
     }
-    this.toast.error('Please sign in with a Seller account to post a car for sale.');
+    this.toast.error('Please sign in with a Client account to post a car for sale.');
   }
 }

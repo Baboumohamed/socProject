@@ -32,26 +32,26 @@ public class PurchaseInquiryController {
 
 	@PostMapping("/listings/{listingId}/inquiries")
 	@ResponseStatus(HttpStatus.CREATED)
-	@PreAuthorize("hasRole('BUYER')")
+	@PreAuthorize("hasAnyRole('BUYER', 'SELLER')")
 	public PurchaseInquiryService.InquiryResponse inquire(@AuthenticationPrincipal UserAccount buyer,
 			@PathVariable Long listingId, @Valid @RequestBody InquiryRequest request) {
 		return inquiries.inquire(buyer, listingId, request.message());
 	}
 
 	@GetMapping("/inquiries/mine")
-	@PreAuthorize("hasRole('BUYER')")
+	@PreAuthorize("hasAnyRole('BUYER', 'SELLER')")
 	public List<PurchaseInquiryService.InquiryResponse> mine(@AuthenticationPrincipal UserAccount buyer) {
 		return inquiries.buyerInquiries(buyer);
 	}
 
 	@GetMapping("/seller/inquiries")
-	@PreAuthorize("hasRole('SELLER')")
+	@PreAuthorize("hasAnyRole('BUYER', 'SELLER')")
 	public List<PurchaseInquiryService.InquiryResponse> sellerInquiries(@AuthenticationPrincipal UserAccount seller) {
 		return inquiries.sellerInquiries(seller);
 	}
 
 	@PatchMapping("/seller/inquiries/{id}")
-	@PreAuthorize("hasRole('SELLER')")
+	@PreAuthorize("hasAnyRole('BUYER', 'SELLER')")
 	public PurchaseInquiryService.InquiryResponse review(@AuthenticationPrincipal UserAccount seller,
 			@PathVariable Long id, @Valid @RequestBody ReviewInquiry request) {
 		return inquiries.review(seller, id, request.status());

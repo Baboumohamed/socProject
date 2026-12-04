@@ -20,6 +20,7 @@ export class AuthService {
   readonly user = this._user.asReadonly();
   readonly isAuthenticated = computed(() => !!this._accessToken() && !!this._user());
   readonly role = computed<UserRole | null>(() => this._user()?.role ?? null);
+  readonly isClient = computed(() => this.role() === 'BUYER' || this.role() === 'SELLER');
 
   login(email: string, password: string): Observable<AuthResponse> {
     return this.http.post<AuthResponse>('/api/auth/login', { email, password }, { withCredentials: true }).pipe(

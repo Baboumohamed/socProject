@@ -25,7 +25,7 @@ export const routes: Routes = [
   },
   {
     path: 'sell',
-    canActivate: [roleGuard(['SELLER'])],
+    canActivate: [roleGuard(['BUYER', 'SELLER'])],
     loadComponent: () => import('./features/sell/sell.page').then((m) => m.SellPage),
   },
   {
@@ -57,12 +57,12 @@ export const routes: Routes = [
     children: [
       {
         path: 'tickets',
-        canActivate: [roleGuard(['BUYER', 'GARAGE'])],
+        canActivate: [roleGuard(['BUYER', 'SELLER', 'GARAGE'])],
         loadComponent: () => import('./features/dashboard/dashboard-tickets.component').then((m) => m.DashboardTicketsComponent),
       },
       {
         path: 'tickets/:id',
-        canActivate: [roleGuard(['BUYER', 'GARAGE'])],
+        canActivate: [roleGuard(['BUYER', 'SELLER', 'GARAGE'])],
         loadComponent: () => import('./features/dashboard/ticket-timeline.component').then((m) => m.TicketTimelineComponent),
       },
       {
@@ -72,22 +72,22 @@ export const routes: Routes = [
       },
       {
         path: 'reports',
-        canActivate: [roleGuard(['BUYER'])],
+        canActivate: [roleGuard(['BUYER', 'SELLER'])],
         loadComponent: () => import('./features/dashboard/buyer-reports.component').then((m) => m.BuyerReportsComponent),
       },
       {
         path: 'reviews',
-        canActivate: [roleGuard(['BUYER'])],
+        canActivate: [roleGuard(['BUYER', 'SELLER'])],
         loadComponent: () => import('./features/dashboard/buyer-reviews.component').then((m) => m.BuyerReviewsComponent),
       },
       {
         path: 'listings',
-        canActivate: [roleGuard(['SELLER'])],
+        canActivate: [roleGuard(['BUYER', 'SELLER'])],
         loadComponent: () => import('./features/dashboard/seller-listings.component').then((m) => m.SellerListingsComponent),
       },
       {
         path: 'bookings',
-        canActivate: [roleGuard(['SELLER'])],
+        canActivate: [roleGuard(['BUYER', 'SELLER'])],
         loadComponent: () => import('./features/dashboard/seller-bookings.component').then((m) => m.SellerBookingsComponent),
       },
       {

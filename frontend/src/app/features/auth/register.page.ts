@@ -15,35 +15,15 @@ import { ToastService } from '../../core/services/toast.service';
       <div class="card auth-card">
         <div class="auth-head">
           <p class="eyebrow">Create Account</p>
-          <h1>Get started with AutoInspect</h1>
-          <p class="muted">Free to join. Pick how you plan to use AutoInspect today.</p>
+          <h1>Get started with CarPlace</h1>
+          <p class="muted">One free client account to browse cars, book inspections, and publish your own listings.</p>
         </div>
 
         @if (sellerNotice()) {
-          <p class="notice">Create a free Seller account to publish your car and photos.</p>
+          <p class="notice">Create a free account to publish your car and photos.</p>
         }
 
         <form [formGroup]="form" (ngSubmit)="submit()" class="form-stack">
-          <div class="role-grid" role="group" aria-label="Account type">
-            <button
-              type="button"
-              class="role-card"
-              [class.selected]="form.controls.role.value === 'BUYER'"
-              (click)="form.patchValue({ role: 'BUYER' })"
-            >
-              <strong>I want to buy</strong>
-              <span>Browse cars &amp; book checks</span>
-            </button>
-            <button
-              type="button"
-              class="role-card"
-              [class.selected]="form.controls.role.value === 'SELLER'"
-              (click)="form.patchValue({ role: 'SELLER' })"
-            >
-              <strong>I want to sell</strong>
-              <span>List a car &amp; upload photos</span>
-            </button>
-          </div>
 
           <label class="field">Your name
             <input formControlName="fullName" placeholder="e.g. Amine Ben Salah">
@@ -85,28 +65,6 @@ import { ToastService } from '../../core/services/toast.service';
       font-size: 13px;
       font-weight: 500;
     }
-    .role-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .role-card {
-      text-align: left;
-      padding: 14px;
-      border-radius: 14px;
-      border: 1.5px solid var(--line-strong);
-      background: var(--paper);
-      color: var(--ink);
-      font: inherit;
-      display: grid;
-      gap: 3px;
-      cursor: pointer;
-      transition: all .15s ease;
-    }
-    .role-card strong { font-size: 14px; }
-    .role-card span { font-size: 12px; color: var(--muted); }
-    .role-card:hover { border-color: var(--accent); }
-    .role-card.selected {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      box-shadow: 0 0 0 3px var(--accent-soft);
-    }
     .full-btn { width: 100%; margin-top: 4px; }
     .auth-foot { display: flex; align-items: center; justify-content: center; gap: 4px; padding-top: 12px; border-top: 1px solid var(--line); }
   `],
@@ -135,11 +93,8 @@ export class RegisterPage implements OnInit {
     const roleParam = qp.get('role');
     const ret = qp.get('returnUrl');
     if (ret) this.returnUrl.set(ret);
-    if (roleParam === 'SELLER') {
-      this.form.patchValue({ role: 'SELLER' });
+    if (roleParam === 'SELLER' || ret === '/sell') {
       this.sellerNotice.set(true);
-    } else if (roleParam === 'BUYER') {
-      this.form.patchValue({ role: 'BUYER' });
     }
   }
 

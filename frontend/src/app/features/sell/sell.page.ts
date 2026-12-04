@@ -349,7 +349,7 @@ export class SellPage {
     ).subscribe({
       next: () => {
         this.submitting.set(false);
-        this.toast.success('Your car is now live on AutoInspect!');
+        this.toast.success('Your car is now live on CarPlace!');
         void this.router.navigate(['/cars', createdListingId]);
       },
       error: () => this.submitting.set(false),

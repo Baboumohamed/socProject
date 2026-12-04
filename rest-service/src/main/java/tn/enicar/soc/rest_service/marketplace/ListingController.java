@@ -70,7 +70,7 @@ public class ListingController {
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
-	@PreAuthorize("hasRole('SELLER')")
+	@PreAuthorize("hasAnyRole('BUYER', 'SELLER')")
 	public ListingResponse create(@AuthenticationPrincipal UserAccount seller,
 			@Valid @RequestBody CreateListingRequest request) {
 		return marketplace.create(seller, request.vehicleId(), request.askingPrice(),
@@ -79,7 +79,7 @@ public class ListingController {
 	}
 
 	@PutMapping("/{id:[0-9]+}")
-	@PreAuthorize("hasRole('SELLER')")
+	@PreAuthorize("hasAnyRole('BUYER', 'SELLER')")
 	public ListingResponse update(@AuthenticationPrincipal UserAccount seller,
 			@PathVariable Long id, @Valid @RequestBody UpdateListingRequest request) {
 		return marketplace.update(seller, id, request.askingPrice(), request.currency(),
@@ -87,13 +87,13 @@ public class ListingController {
 	}
 
 	@GetMapping("/mine")
-	@PreAuthorize("hasRole('SELLER')")
+	@PreAuthorize("hasAnyRole('BUYER', 'SELLER')")
 	public List<ListingResponse> mine(@AuthenticationPrincipal UserAccount seller) {
 		return marketplace.sellerListings(seller);
 	}
 
 	@PatchMapping("/{id:[0-9]+}/status")
-	@PreAuthorize("hasRole('SELLER')")
+	@PreAuthorize("hasAnyRole('BUYER', 'SELLER')")
 	public ListingResponse status(@AuthenticationPrincipal UserAccount seller, @PathVariable Long id,
 			@Valid @RequestBody UpdateListingStatus request) {
 		return marketplace.changeStatus(seller, id, request.status());
@@ -101,14 +101,14 @@ public class ListingController {
 
 	@DeleteMapping("/{id:[0-9]+}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	@PreAuthorize("hasRole('SELLER')")
+	@PreAuthorize("hasAnyRole('BUYER', 'SELLER')")
 	public void delete(@AuthenticationPrincipal UserAccount seller, @PathVariable Long id) {
 		marketplace.delete(seller, id);
 	}
 
 	@PostMapping(value = "/{id:[0-9]+}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	@ResponseStatus(HttpStatus.CREATED)
-	@PreAuthorize("hasRole('SELLER')")
+	@PreAuthorize("hasAnyRole('BUYER', 'SELLER')")
 	public MarketplaceService.PublicImageDto uploadImage(@AuthenticationPrincipal UserAccount seller,
 			@PathVariable Long id,
 			@RequestParam("file") MultipartFile file,
@@ -119,7 +119,7 @@ public class ListingController {
 	}
 
 	@PatchMapping("/{id:[0-9]+}/images/{imageId:[0-9]+}/main")
-	@PreAuthorize("hasRole('SELLER')")
+	@PreAuthorize("hasAnyRole('BUYER', 'SELLER')")
 	public Map<String, String> setMainImage(@AuthenticationPrincipal UserAccount seller,
 			@PathVariable Long id, @PathVariable Long imageId) {
 		listingImages.setMain(seller, id, imageId);
@@ -128,7 +128,7 @@ public class ListingController {
 
 	@DeleteMapping("/{id:[0-9]+}/images/{imageId:[0-9]+}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	@PreAuthorize("hasRole('SELLER')")
+	@PreAuthorize("hasAnyRole('BUYER', 'SELLER')")
 	public void deleteImage(@AuthenticationPrincipal UserAccount seller,
 			@PathVariable Long id, @PathVariable Long imageId) {
 		listingImages.delete(seller, id, imageId);

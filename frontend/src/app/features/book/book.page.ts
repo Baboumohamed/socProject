@@ -21,9 +21,9 @@ import { LoadingComponent } from '../../shared/components/loading/loading.compon
         <p class="muted">A certified mechanic will inspect the car and send you a clear report.</p>
       </div>
 
-      @if (auth.role() !== 'BUYER') {
+      @if (!auth.isClient()) {
         <div class="empty-state">
-          Please sign in with a Buyer account to book a car inspection.
+          Please sign in with a Client account to book a car inspection.
         </div>
       } @else if (loading()) {
         <app-loading label="Loading packages, garages, and available times…" />
@@ -211,7 +211,7 @@ export class BookPage implements OnInit {
       return;
     }
 
-    if (this.auth.role() !== 'BUYER') {
+    if (!this.auth.isClient()) {
       this.loading.set(false);
       return;
     }
